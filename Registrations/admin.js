@@ -26,6 +26,8 @@
     tab: 'requests', filter: 'todo', selected: new Set(), busy: false, flash: '', flashErr: false,
     notes: {},   // notes being typed, per request (kept across re-renders until saved)
     proposing: null,   // proposal being prepared: {id (unit), to, until, force}
+    fixing: null,      // correction of a file request being edited: {id, license, division, class, face, sessions, ack, exclude, reason}
+    file: null,        // file being imported: {name, table, preview, mapping, result, profileName}
     showText: null,    // unit whose proposal text is shown (to send by hand)
     draft: null,
     add: null,
@@ -411,7 +413,9 @@
 
   function render() {
     const focus = document.activeElement && document.activeElement.id;
-    const tabs = ['requests', 'add', 'places', 'settings'];
+    const fileSource = ctx.settings.source === 'file';
+    const tabs = ['requests', 'add'].concat(fileSource ? ['file', 'report'] : [], ['places', 'settings']);
+    if (!tabs.includes(state.tab)) state.tab = 'requests';
     app.innerHTML = [
       renderHeader(),
       renderAlerts(),
@@ -419,6 +423,8 @@
       `<div class="rg-tabs">${tabs.map(k => `<button type="button" class="rg-tab ${state.tab === k ? 'on' : ''}" data-tab="${k}">${th('tab.' + k)}</button>`).join('')}</div>`,
       state.tab === 'requests' ? renderRequests() : '',
       state.tab === 'add' ? renderAdd() : '',
+      state.tab === 'file' ? renderFile() : '',
+      state.tab === 'report' ? renderReport() : '',
       state.tab === 'places' ? renderPlaces() + renderConfigs() : '',
       state.tab === 'settings' ? renderSettings() : '',
     ].join('');
@@ -475,20 +481,37 @@
 
   // ----- requests -----
 
-  // One row per unit (request × session)
+  // One row per unit (request × session). A request without any unit (a file row whose sessions are unmapped or
+  // already asked for elsewhere) still gets a row: a placeholder unit, id ≤ 0, never selectable.
   function unitRows() {
     const out = [];
-    for (const req of ctx.requests) for (const unit of req.units) out.push({ req, unit });
+    for (const req of ctx.requests) {
+      if (!req.units.length) out.push({ req, unit: { id: -req.id, session: 0, state: -1, placeholder: true } });
+      for (const unit of req.units) out.push({ req, unit });
+    }
     return out;
   }
+
+  // File requests: 'error', 'warn' (warnings not accepted) or 'ok'
+  function fileStatus(req) {
+    const d = req.data;
+    if (!d || !d.issues) return 'ok';
+    if (d.issues.errors.length) return 'error';
+    if (d.issues.warnings.length && !d.ack) return 'warn';
+    return 'ok';
+  }
+  const issueText = m => t('issue.' + m.k, m.p || {});
 
   const waitingCount = order => unitRows().filter(({ req, unit }) => !req.excluded && unit.state === ST.WAITING && unit.session === order).length;
   const isGone = (req, unit) => req.excluded || unit.state === ST.REFUSED || unit.state === ST.WITHDRAWN;
 
   // an archer in IANSEO in a session the request does not ask for is shown once, on the request's first unit
+  // a file row to fix or to check, or missing from the last export, is shown on its first row
+  const firstRow = (req, unit) => unit.placeholder || req.units[0].id === unit.id;
   const FILTERS = {
-    todo: ({ req, unit }) => unit.ianseo === 'toDelete' || unit.expired || (req.elsewhere.length > 0 && req.units[0].id === unit.id)
-      || (!isGone(req, unit) && (unit.state === ST.PENDING || unit.ianseo === 'missing')),
+    todo: ({ req, unit }) => unit.ianseo === 'toDelete' || unit.expired || (req.elsewhere.length > 0 && firstRow(req, unit))
+      || (!req.excluded && fileStatus(req) !== 'ok' && firstRow(req, unit)) || (req.data && req.data.missing && !req.excluded && firstRow(req, unit))
+      || (!unit.placeholder && !isGone(req, unit) && (unit.state === ST.PENDING || unit.ianseo === 'missing')),
     waitlist: ({ req, unit }) => !req.excluded && unit.state === ST.WAITING,
     proposals: ({ req, unit }) => !req.excluded && unit.state === ST.PROPOSED,
     validated: ({ unit }) => unit.state === ST.VALIDATED,
@@ -534,7 +557,7 @@
 
   function renderRow({ req, unit }) {
     const s = sessionByOrder(unit.session);
-    let st = th('state.' + unit.state);
+    let st = unit.placeholder ? '–' : th('state.' + unit.state);
     if (unit.state === ST.WAITING) {
       st += `<div class="rg-small">${th('requests.rank', { n: unit.rank })}</div>
         <label class="rg-small">${th('requests.priority')} <select class="rg-prio" data-id="${unit.id}" ${state.busy ? 'disabled' : ''}>
@@ -552,9 +575,11 @@
     if (req.elsewhere.length && !isGone(req, unit)) ianseo += `<div class="rg-warn-text rg-small">${th('requests.elsewhere', { list: req.elsewhere.join(', ') })}</div>`;
     const acts = [];
     const act = (a, label) => acts.push(`<button type="button" data-act="${a}" data-id="${unit.id}">${th(label)}</button>`);
-    if (!req.excluded) {
+    const ready = fileStatus(req) === 'ok';
+    if (req.source === 'file' && firstRow(req, unit)) acts.push(`<button type="button" data-fix="${req.id}">${th('act.fix')}</button>`);
+    if (!req.excluded && !unit.placeholder) {
       if (unit.state === ST.PENDING) {
-        act('validate', 'act.validate');
+        if (ready) act('validate', 'act.validate');
         if (ctx.settings.waitlist) act('wait', 'act.wait');
         act('propose', 'act.propose');
         act('refuse', 'act.refuse');
@@ -575,23 +600,211 @@
         act('withdraw', 'act.withdraw');
       } else act('reset', 'act.reset');
     }
+    // a file request is deleted by the next import if still in the file: no delete button, set it aside instead
     const neverImported = req.units.every(u => !u.imported);
-    if (neverImported && req.units[0].id === unit.id) acts.push(`<button type="button" class="rg-linkbtn" data-del="${req.id}">${th('act.delete')}</button>`);
+    if (req.source !== 'file' && neverImported && firstRow(req, unit)) acts.push(`<button type="button" class="rg-linkbtn" data-del="${req.id}">${th('act.delete')}</button>`);
     const face = req.faceName ? req.faceName : (req.couple ? faceLabel(req.couple.split('|')[1]) : '');
     return `<tr class="rg-st-${unit.state}">
-      <td><input type="checkbox" class="rg-sel" value="${unit.id}" ${state.selected.has(unit.id) ? 'checked' : ''}></td>
-      <td>${esc(fmtDateTime(req.registered))}<div class="rg-muted rg-small">${th('source.' + req.source)}</div></td>
-      <td><b>${esc(req.lastName)}</b> ${esc(req.firstName)}<div class="rg-muted rg-small">${esc(req.code)} · ${esc(req.club)}</div></td>
+      <td>${unit.placeholder ? '' : `<input type="checkbox" class="rg-sel" value="${unit.id}" ${state.selected.has(unit.id) ? 'checked' : ''}>`}</td>
+      <td>${esc(fmtDateTime(req.registered))}<div class="rg-muted rg-small">${th('source.' + req.source)}${req.data ? ' · ' + th('file.line', { n: req.data.line }) : ''}</div></td>
+      <td><b>${esc(req.lastName)}</b> ${esc(req.firstName)}<div class="rg-muted rg-small">${esc(req.code)} · ${esc(req.club)}</div>${firstRow(req, unit) ? renderIssues(req) : ''}</td>
       <td>${esc(req.division)} ${esc(req.class)}<div class="rg-muted rg-small">${esc(face)}</div></td>
-      <td>${esc(s ? sessionLabel(s) : t('session.label', { n: unit.session }))}</td>
+      <td>${unit.placeholder ? '–' : esc(s ? sessionLabel(s) : t('session.label', { n: unit.session }))}</td>
       <td>${st}</td>
       <td>${ianseo}</td>
       <td>${esc(req.email)}${req.comment ? `<div class="rg-comment">${esc(req.comment)}</div>` : ''}</td>
       <td><textarea class="rg-note" id="rg-note-${unit.id}" data-id="${req.id}" rows="2" maxlength="1000" placeholder="${esc(t('requests.notePlaceholder'))}">${esc(req.id in state.notes ? state.notes[req.id] : req.note)}</textarea></td>
       <td class="rg-actions">${acts.join(' ')}</td>
-    </tr>${renderProposalForm(unit)}${state.showText === unit.id && unit.state === ST.PROPOSED ? `<tr class="rg-sub"><td></td><td colspan="9">
+    </tr>${state.fixing && state.fixing.id === req.id && firstRow(req, unit) ? renderFixForm(req) : ''}${renderProposalForm(unit)}${state.showText === unit.id && unit.state === ST.PROPOSED ? `<tr class="rg-sub"><td></td><td colspan="9">
       <div class="rg-muted rg-small">${th('proposal.textHelp')}</div>
       <textarea class="rg-text" readonly rows="9">${esc(proposalText(req, unit))}</textarea></td></tr>` : ''}`;
+  }
+
+  // ----- file source -----
+
+  // Problems of a file row: errors (not imported, take no place), warnings (to accept), missing from the export…
+  function renderIssues(req) {
+    const d = req.data;
+    if (!d) return '';
+    const out = [];
+    if (req.excluded) out.push(`<div class="rg-muted rg-small">${th(d.exclBy === 'source' ? 'file.refusedSource' : 'file.setAside', { reason: req.exclReason })}</div>`);
+    if (d.missing) out.push(`<div class="rg-warn-text rg-small">${th('file.missing')}</div>`);
+    for (const m of (d.issues || {}).errors || []) out.push(`<div class="rg-err-text rg-small">${esc(issueText(m))}</div>`);
+    for (const m of (d.issues || {}).warnings || []) out.push(`<div class="${d.ack ? 'rg-muted' : 'rg-warn-text'} rg-small">${esc(issueText(m))}${d.ack ? ' ✓' : ''}</div>`);
+    return out.join('');
+  }
+
+  function startFix(req) {
+    const f = (req.data && req.data.fix) || {};
+    state.fixing = {
+      id: req.id, license: f.license || '', division: f.division || '', class: f.class || '', face: f.face != null ? String(f.face) : '',
+      sessions: f.sessions ? f.sessions.slice() : null, ack: !!(req.data && req.data.ack), exclude: req.excluded && req.data.exclBy === 'organiser',
+      reason: req.data && req.data.exclBy === 'organiser' ? req.exclReason : '',
+    };
+    state.proposing = null;
+    render();
+  }
+
+  function saveFix() {
+    const f = state.fixing;
+    // an empty field gives the file's value back
+    const fix = {
+      license: f.license.trim() || null, division: f.division || null, class: f.class || null,
+      face: f.face === '' ? null : parseInt(f.face, 10), sessions: f.sessions,
+    };
+    run(async () => {
+      const res = await api('file-fix', { id: f.id, fix, ack: f.ack, exclude: f.exclude, reason: f.reason });
+      state.fixing = null;
+      return res;
+    }, t('admin.saved'));
+  }
+
+  function renderFixForm(req) {
+    const f = state.fixing;
+    const src = req.data.src || {};
+    const sessions = f.sessions || req.units.map(u => u.session);
+    const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
+    return `<tr class="rg-sub"><td></td><td colspan="9">
+      <div class="rg-muted rg-small">${th('fix.help')}</div>
+      <div class="rg-muted rg-small">${th('fix.file', { license: src.license, division: src.division, category: src.category, face: src.targetFace, sessions: (src.session || []).join(', ') })}</div>
+      <div class="rg-row">
+        <label>${th('fix.license')} <input type="text" id="rg-fix-license" value="${esc(f.license)}" placeholder="${esc(src.license)}" style="width:8em"></label>
+        <label>${th('add.division')} <select id="rg-fix-division">${opt('', t('fix.fromFile'), f.division)}${ctx.divisions.map(d => opt(d.id, d.id + ' – ' + d.name, f.division)).join('')}</select></label>
+        <label>${th('fix.class')} <select id="rg-fix-class">${opt('', t('fix.fromFile'), f.class)}${ctx.file.classes.map(c => opt(c.id, c.id + ' – ' + c.name, f.class)).join('')}</select></label>
+        <label>${th('add.face')} <select id="rg-fix-face">${opt('', t('fix.fromFile'), f.face)}${opt('0', t('add.default'), f.face)}${ctx.file.faces.map(x => opt(x.id, x.name, f.face)).join('')}</select></label>
+      </div>
+      <div class="rg-row"><span>${th('add.sessions')}</span>${ctx.sessions.filter(s => s.capacity > 0).map(s => `<label class="rg-chk">
+        <input type="checkbox" class="rg-fix-ses" value="${s.order}" ${sessions.includes(s.order) ? 'checked' : ''}> ${esc(sessionLabel(s))}</label>`).join('')}
+        ${f.sessions ? `<button type="button" class="rg-linkbtn" id="rg-fix-ses-file">${th('fix.sessionsFromFile')}</button>` : ''}</div>
+      <div class="rg-row">
+        <label class="rg-chk"><input type="checkbox" id="rg-fix-ack" ${f.ack ? 'checked' : ''}> ${th('fix.ack')}</label>
+        <label class="rg-chk"><input type="checkbox" id="rg-fix-exclude" ${f.exclude ? 'checked' : ''}> ${th('fix.exclude')}</label>
+        ${f.exclude ? `<input type="text" id="rg-fix-reason" value="${esc(f.reason)}" maxlength="200" placeholder="${esc(t('fix.reason'))}">` : ''}
+      </div>
+      <div class="rg-row">
+        <button type="button" class="rg-primary" id="rg-fix-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button>
+        <button type="button" class="rg-linkbtn" id="rg-fix-cancel">${th('proposal.close')}</button>
+      </div></td></tr>`;
+  }
+
+  // Reads the file in the browser (base64), the server returns its rows; nothing is stored until the import.
+  function readFile(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => run(async () => {
+      const data = String(reader.result).replace(/^data:[^,]*,/, '');
+      const { table } = await api('file-read', { name: file.name, data });
+      state.file = { name: file.name, table, preview: null, mapping: null, result: null, profileName: '' };
+      await preview();
+      return null;
+    }, '');
+    reader.readAsDataURL(file);
+  }
+
+  // Profile and columns → values to map. A profile change takes its columns and values; the last import's value
+  // mapping is kept for the values it knows.
+  async function preview(profile, columns) {
+    const f = state.file;
+    const p = await api('file-preview', { table: f.table, profile, columns });
+    const last = (ctx.file.mapping && ctx.file.mapping.values) || {};
+    const values = {};
+    for (const field of ['session', 'division', 'face', 'state']) {
+      values[field] = Object.assign({}, last[field] || {}, (p.profileValues || {})[field] || {}, ((f.mapping && f.mapping.values) || {})[field] || {});
+    }
+    f.preview = p;
+    f.mapping = { profile: p.profile, columns: p.columns, values };
+  }
+
+  function importFile() {
+    const f = state.file;
+    if (!f || state.busy) return;
+    // with direct import, the List load report opens in another tab: opened now, during the click
+    const win = ctx.settings.directImport ? window.open('', 'rg-listload') : null;
+    run(async () => {
+      let res;
+      try {
+        res = await api('file-import', { table: f.table, mapping: f.mapping });
+      } catch (e) {
+        if (win) win.close();
+        throw e;
+      }
+      ctx = res;
+      f.result = res.result;
+      if (win && res.result.ready.length) return doValidate(res.result.ready, win);
+      if (win) win.close();
+      return res;
+    }, res => (res && res.lines ? t('requests.importOpened') : t('file.imported')));
+  }
+
+  function renderFile() {
+    const f = state.file;
+    let html = `<div class="rg-box"><h3>${th('file.title')}</h3>
+      <div class="rg-muted rg-small">${th('file.help')}</div>
+      ${ctx.file.mapping ? `<div class="rg-muted rg-small">${th('file.lastImport', { date: fmtDateTime(ctx.file.mapping.importedAt) })}</div>` : ''}
+      <div class="rg-row"><input type="file" id="rg-file-input" accept=".csv,.txt,.xlsx,.xls,.ods" ${state.busy ? 'disabled' : ''}>
+        ${f ? `<span class="rg-muted">${esc(f.name)} – ${th('file.rows', { n: f.preview ? f.preview.count : f.table.length - 1 })}</span>` : ''}</div>`;
+    if (f && f.preview) html += renderMapping(f);
+    if (f && f.result) {
+      const r = f.result;
+      html += `<div class="rg-alert rg-ok">${th('file.result', { added: r.added, updated: r.updated, missing: r.missing, errors: r.errors, warnings: r.warnings, ready: r.ready.length })}</div>`;
+    }
+    return html + '</div>';
+  }
+
+  function renderMapping(f) {
+    const m = f.mapping;
+    const headers = f.table[0];
+    const multi = k => k === 'session' || k === 'comment';
+    const profiles = ctx.file.profiles;
+    const cols = ctx.file.fields.map(k => {
+      const cur = m.columns[k] || [];
+      const select = multi(k)
+        ? `<select multiple size="3" class="rg-map-col" data-field="${k}">${headers.map(h => `<option ${cur.includes(h) ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select>`
+        : `<select class="rg-map-col" data-field="${k}"><option value="">–</option>${headers.map(h => `<option ${cur[0] === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select>`;
+      return `<tr><td>${th('field.' + k)}${ctx.file.required.includes(k) ? ' *' : ''}</td><td>${select}</td></tr>`;
+    }).join('');
+    const choices = {
+      session: [['', t('file.auto')]].concat(ctx.sessions.map(s => [String(s.order), sessionLabel(s)])),
+      division: [['', t('file.auto')]].concat(ctx.divisions.map(d => [d.id, d.id + ' – ' + d.name])),
+      face: [['', t('file.auto')], ['*', t('file.faceDefault')], ['tri', t('file.faceTri')]].concat(ctx.file.faces.map(x => [x.name, x.name])),
+      state: [['', t('file.auto')], ['pending', t('file.state.pending')], ['accepted', t('file.state.accepted')], ['refused', t('file.state.refused')]],
+    };
+    const autoLabel = (field, a) => {
+      if (a === '' || a === 0 || a === '?') return t('file.unknown');
+      const c = choices[field].find(x => x[0] === String(a));
+      return c ? c[1] : String(a);
+    };
+    const values = ['session', 'division', 'face', 'state'].filter(k => f.preview.values[k].length).map(k => `<h4>${th('field.' + k)}</h4>
+      <table class="rg-table">${f.preview.values[k].map(v => {
+        const cur = (m.values[k] || {})[v.value] || '';
+        return `<tr><td>${v.value === '' ? `<i>${th('file.empty')}</i>` : esc(v.value)}</td><td><select class="rg-map-val" data-field="${k}" data-value="${esc(v.value)}">
+          ${choices[k].map(([val, label]) => `<option value="${esc(val)}" ${cur === val ? 'selected' : ''}>${esc(val === '' ? label + ' (' + autoLabel(k, v.auto) + ')' : label)}</option>`).join('')}
+        </select></td></tr>`;
+      }).join('')}</table>`).join('');
+    const saved = profiles.filter(p => !p.builtin);
+    return `<div class="rg-row"><label>${th('file.profile')} <select id="rg-file-profile">
+        ${profiles.map(p => `<option value="${esc(p.id)}" ${m.profile === p.id ? 'selected' : ''}>${esc(p.name || t('file.profileCustom'))}</option>`).join('')}
+      </select></label>
+      ${saved.some(p => p.id === m.profile) ? `<button type="button" class="rg-linkbtn" id="rg-file-profile-del">${th('file.profileDelete')}</button>` : ''}</div>
+      <div class="rg-cols"><div><h4>${th('file.columns')}</h4><table class="rg-table">${cols}</table></div>
+        <div><h4>${th('file.values')}</h4>${values}</div></div>
+      <div class="rg-row">
+        <input type="text" id="rg-file-profile-name" value="${esc(f.profileName)}" placeholder="${esc(t('file.profileName'))}" maxlength="40">
+        <button type="button" id="rg-file-profile-save" ${state.busy ? 'disabled' : ''}>${th('file.profileSave')}</button>
+      </div>
+      <div class="rg-row"><button type="button" class="rg-primary" id="rg-file-import" ${state.busy ? 'disabled' : ''}>${th(ctx.settings.directImport ? 'file.importDirect' : 'file.import')}</button>
+        <span class="rg-muted rg-small">${th('file.importHelp')}</span></div>`;
+  }
+
+  // Decisions to record in SportRegions (registrations still "to process" there)
+  function renderReport() {
+    const r = ctx.file.report;
+    const list = (items, why) => items.length ? `<ul>${items.map(i => `<li><b>${esc(i.lastName)}</b> ${esc(i.firstName)} · ${esc(i.code)}${why && i.why ? ` <span class="rg-muted">(${th('report.why.' + i.why)})</span>` : ''}</li>`).join('')}</ul>`
+      : `<p class="rg-muted">${th('report.none')}</p>`;
+    return `<div class="rg-box"><h3>${th('report.title')}</h3><div class="rg-muted rg-small">${th('report.help')}</div>
+      <h4>${th('report.accept', { n: r.accept.length })}</h4>${list(r.accept, false)}
+      <h4>${th('report.refuse', { n: r.refuse.length })}</h4>${list(r.refuse, true)}</div>`;
   }
 
   function renderProposalForm(unit) {
@@ -861,6 +1074,51 @@
       else setState(act, [id]);
     });
     all('[data-offer-first]', 'click', el => offerFirst(parseInt(el.dataset.offerFirst, 10)));
+
+    // corrections of file rows
+    all('[data-fix]', 'click', el => startFix(ctx.requests.find(r => r.id === parseInt(el.dataset.fix, 10))));
+    const fx = state.fixing;
+    if (fx) {
+      on('rg-fix-license', 'input', e => { fx.license = e.target.value; });
+      on('rg-fix-division', 'change', e => { fx.division = e.target.value; });
+      on('rg-fix-class', 'change', e => { fx.class = e.target.value; });
+      on('rg-fix-face', 'change', e => { fx.face = e.target.value; });
+      all('.rg-fix-ses', 'change', () => {
+        fx.sessions = [...app.querySelectorAll('.rg-fix-ses')].filter(x => x.checked).map(x => parseInt(x.value, 10));
+        render();
+      });
+      on('rg-fix-ses-file', 'click', () => { fx.sessions = null; render(); });
+      on('rg-fix-ack', 'change', e => { fx.ack = e.target.checked; });
+      on('rg-fix-exclude', 'change', e => { fx.exclude = e.target.checked; render(); });
+      on('rg-fix-reason', 'input', e => { fx.reason = e.target.value; });
+      on('rg-fix-save', 'click', saveFix);
+      on('rg-fix-cancel', 'click', () => { state.fixing = null; render(); });
+    }
+
+    // file import
+    on('rg-file-input', 'change', e => readFile(e.target));
+    const fl = state.file;
+    if (fl && fl.mapping) {
+      on('rg-file-profile', 'change', e => { fl.mapping = null; run(() => preview(e.target.value), ''); });
+      all('.rg-map-col', 'change', el => {
+        const cols = Object.assign({}, fl.mapping.columns);
+        cols[el.dataset.field] = el.multiple ? [...el.options].filter(o => o.selected).map(o => o.value) : (el.value ? [el.value] : []);
+        run(() => preview(fl.mapping.profile, cols), '');
+      });
+      all('.rg-map-val', 'change', el => {
+        const v = fl.mapping.values[el.dataset.field] || (fl.mapping.values[el.dataset.field] = {});
+        if (el.value === '') delete v[el.dataset.value]; else v[el.dataset.value] = el.dataset.field === 'session' ? parseInt(el.value, 10) : el.value;
+      });
+      on('rg-file-profile-name', 'input', e => { fl.profileName = e.target.value; });
+      on('rg-file-profile-save', 'click', () => run(async () => {
+        const res = await api('profile-save', { name: fl.profileName, columns: fl.mapping.columns, values: fl.mapping.values });
+        const p = res.file.profiles.find(x => x.name === fl.profileName.trim());
+        if (p) fl.mapping.profile = p.id;
+        return res;
+      }, t('admin.saved')));
+      on('rg-file-profile-del', 'click', () => run(() => api('profile-delete', { id: fl.mapping.profile }), t('admin.saved')));
+      on('rg-file-import', 'click', importFile);
+    }
     on('rg-prop-to', 'change', e => { state.proposing.to = parseInt(e.target.value, 10); });
     on('rg-prop-until', 'change', e => { state.proposing.until = e.target.value; });
     on('rg-prop-force', 'change', e => { state.proposing.force = e.target.checked; });

@@ -35,6 +35,14 @@ test('keys built at runtime exist', () => {
   for (const k of ['wait', 'force']) keys.push('add.onFull.' + k);
   for (const k of ['stable', 'latest']) keys.push('update.channel.' + k);
   for (const k of ['deadline', 'over']) keys.push('form.closed.' + k);
+  for (const k of ['file', 'report']) keys.push('tab.' + k);
+  for (const k of ['license', 'session', 'division', 'category', 'sex', 'lastName', 'firstName', 'club', 'birthDate', 'targetFace',
+    'email', 'registeredAt', 'comment', 'state', 'refusalReason', 'face']) keys.push('field.' + k);
+  for (const k of ['pending', 'accepted', 'refused']) keys.push('file.state.' + k);
+  for (const k of ['excluded', 'refused', 'deleted']) keys.push('report.why.' + k);
+  // every problem file.php reports is translated
+  const fileSrc = read('file.php');
+  for (const m of fileSrc.matchAll(/'((?:err|warn)\.\w+)'/g)) keys.push('issue.' + m[1]);
   assert.deepEqual(keys.filter(k => !(k in I.DICTS.en)), []);
 });
 

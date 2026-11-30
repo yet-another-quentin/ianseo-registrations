@@ -1,6 +1,7 @@
 <?php
 // Pure logic of Registrations/core.php (no IANSEO, no database): php tests/core.test.php
 require_once(__DIR__ . '/../Registrations/core.php');
+require_once(__DIR__ . '/../Registrations/file.php');   // its pure helpers (the rest needs IANSEO)
 
 $failed = 0;
 $count = 0;
@@ -189,6 +190,42 @@ check('lines: entries, then targets, then emails', rg_build_lines(array(
 	"##TARGET##\t0123456A\tCL\tS1H\t5",
 	"##EMAIL##\t0123456A\ta@b.fr",
 ));
+
+// ---------- file source ----------
+check('norm: accents, case, spaces, apostrophes', rg_norm("  Catégorie  d’âge "), "categorie d'age");
+check('norm: Windows-1252 text', rg_norm("D\xE9part"), 'depart');
+check('sex', array(rg_sex_code('Homme'), rg_sex_code('femme'), rg_sex_code('M'), rg_sex_code('?')), array('H', 'F', 'H', ''));
+check('class from category and sex', rg_build_class('S1', 'H', array('S1H', 'S1F')), 'S1H');
+check('class "S1 Homme"', rg_build_class('S1 Homme', '', array('S1H')), 'S1H');
+check('class unknown', rg_build_class('X9', 'H', array('S1H')), '');
+check('tokens', rg_split_tokens('1, 3 et 4'), array('1', '3', '4'));
+check('date dd/mm/yyyy', rg_iso_date('01/09/2026 10:05'), '2026-09-01');
+check('date with time', rg_iso_date('01/09/2026 10:05', true), '2026-09-01 10:05');
+check('date iso', rg_iso_date('2026-09-01'), '2026-09-01');
+check('date invalid', rg_iso_date('31/02/2026'), '');
+check('csv: ; quoted fields, doubled quotes, CRLF, empty lines dropped',
+	rg_parse_csv("\"a\";\"b c\"\r\n\"1\";\"x \"\"y\"\"\"\r\n\r\n;\r\n"), array(array('a', 'b c'), array('1', 'x "y"')));
+check('csv: comma delimiter detected', rg_parse_csv("a,b\n1,2\n"), array(array('a', 'b'), array('1', '2')));
+$headers = array('Numéro de licence', 'Nom', 'Prénom', 'Départ 1', 'Départ 2', 'Arme');
+$map = rg_file_resolve_columns($headers, array('license' => array('numero de licence'), 'lastName' => array('nom'),
+	'firstName' => array('prenom'), 'session' => array('Départ 1', 'Départ 2'), 'division' => array('arme')));
+check('columns resolved', array($map['license'], $map['session'], $map['division'], $map['club']), array(array(0), array(3, 4), array(5), array()));
+check('profile detected', rg_file_detect_profile(array('Numéro de licence', 'Arme', "Catégorie d'age", 'Départ', 'Numéro commande'), rg_file_builtin_profiles())['id'], 'sportregions');
+$recs = rg_file_records($headers, array(
+	array('123 456-a', 'Dupont', 'Jean', 'X', '', 'Classique'),
+	array('123456A', 'DUPONT', 'Jéan', 'oui', 'oui', 'Classique'),
+	array('', '', '', '1', '', 'Classique'),
+), $map);
+check('record key: license and names, normalised; duplicates numbered', array($recs[0]['key'], $recs[1]['key']), array('123456A|dupont|jean', '123456A|dupont|jean#2'));
+check('sessions as ticked columns', $recs[1]['src']['session'], array('Départ 1', 'Départ 2'));
+check('no status column: state null', $recs[0]['src']['state'], null);
+check('row without identity: content key', substr($recs[2]['key'], 0, 4), 'row:');
+check('face values', array(rg_file_auto_face('Standard', array()), rg_file_auto_face('Trispot', array()), rg_file_auto_face('', array()), rg_file_auto_face('Vegas', array())), array('*', 'tri', '', '?'));
+check('state values', array(rg_file_auto_state('Non'), rg_file_auto_state('Oui'), rg_file_auto_state('Refus'), rg_file_auto_state('peut-être')), array('pending', 'accepted', 'refused', ''));
+check('default session by name or number', array(rg_file_default_session('Samedi matin', array(array('order' => 1, 'name' => 'Samedi matin'))),
+	rg_file_default_session('Départ 2', array(array('order' => 2, 'name' => ''))), rg_file_default_session('9', array(array('order' => 1, 'name' => '')))), array(1, 2, 0));
+check('default division', array(rg_file_default_division('Arc à poulies', array(array('id' => 'CO'))), rg_file_default_division('cl', array(array('id' => 'CL')))), array('CO', 'CL'));
+check('same name', array(rg_same_name('DUPONT', 'Dupont'), rg_same_name('Le Gall', 'LEGALL'), rg_same_name('Martin', 'Durand')), array(true, true, false));
 
 echo $failed ? "\n$failed of $count checks failed\n" : "$count checks passed\n";
 exit($failed ? 1 : 0);

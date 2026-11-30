@@ -1,7 +1,7 @@
 {
  "form": {
   "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/register.php?c=TEST26",
-  "closed": "",
+  "closed": "closed",
   "turnstile": true,
   "https": true,
   "turnstileSite": "",
@@ -434,7 +434,7 @@
   },
   {
    "key": "18 m|full-60",
-   "used": false,
+   "used": true,
    "distance": "18 m",
    "face": "full-60",
    "categories": [
@@ -676,7 +676,7 @@
   },
   {
    "key": "18 m|full-80",
-   "used": false,
+   "used": true,
    "distance": "18 m",
    "face": "full-80",
    "categories": [
@@ -829,7 +829,7 @@
   }
  ],
  "settings": {
-  "source": "form",
+  "source": "file",
   "directImport": true,
   "waitlist": true,
   "proposalDays": 3,
@@ -930,8 +930,8 @@
   "2": {
    "order": 2,
    "capacity": 40,
-   "used": 5,
-   "free": 35,
+   "used": 8,
+   "free": 32,
    "divisions": {
     "CO": {
      "quota": 1,
@@ -947,13 +947,13 @@
    "couples": {
     "18 m|full-40": {
      "capacity": 26,
-     "used": 2,
-     "free": 24
+     "used": 4,
+     "free": 22
     },
     "18 m|full-60": {
      "capacity": 4,
-     "used": 0,
-     "free": 4
+     "used": 1,
+     "free": 3
     },
     "18 m|tri-40": {
      "capacity": 6,
@@ -966,8 +966,8 @@
   "3": {
    "order": 3,
    "capacity": 40,
-   "used": 0,
-   "free": 40,
+   "used": 2,
+   "free": 38,
    "divisions": {},
    "layout": false,
    "targets": 0,
@@ -1000,6 +1000,7 @@
    "registered": "2026-11-28T19:53:31+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 1,
@@ -1059,6 +1060,7 @@
    "registered": "2026-11-28T19:53:31+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 3,
@@ -1104,6 +1106,7 @@
    "registered": "2026-11-28T19:53:31+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 5,
@@ -1149,6 +1152,7 @@
    "registered": "2026-11-28T20:49:42+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 6,
@@ -1208,6 +1212,7 @@
    "registered": "2026-11-28T20:49:42+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 7,
@@ -1251,6 +1256,7 @@
    "registered": "2026-11-28T20:55:26+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 9,
@@ -1310,6 +1316,7 @@
    "registered": "2026-11-28T20:55:39+00:00",
    "excluded": false,
    "exclReason": "",
+   "data": null,
    "units": [
     {
      "id": 11,
@@ -1348,8 +1355,1264 @@
    "toDelete": [],
    "couple": "18 m|tri-40",
    "faceName": "Trispot Classique 6-10 40cm"
+  },
+  {
+   "id": 9,
+   "source": "file",
+   "key": "0900001A|dupont|jean",
+   "code": "0900001A",
+   "lastName": "DUPONT",
+   "firstName": "Jean",
+   "sex": 0,
+   "dob": "1985-03-12",
+   "club": "ARC CESTAS",
+   "division": "CL",
+   "class": "S2H",
+   "face": 0,
+   "email": "jean@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-01T10:00:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 2,
+    "src": {
+     "license": "0900001A",
+     "session": [
+      "3"
+     ],
+     "division": "Classique",
+     "category": "S2",
+     "sex": "Homme",
+     "lastName": "Dupont",
+     "firstName": "Jean",
+     "club": "ARC CESTAS",
+     "birthDate": "12/03/1985",
+     "targetFace": "Standard",
+     "email": "jean@club.fr",
+     "registeredAt": "01/12/2026 10:00",
+     "comment": "",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "pending",
+    "exclBy": ""
+   },
+   "units": [
+    {
+     "id": 13,
+     "session": 3,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 10,
+   "source": "file",
+   "key": "900002B|martin|elodie",
+   "code": "0900002B",
+   "lastName": "MARTIN",
+   "firstName": "Élodie",
+   "sex": 1,
+   "dob": "1992-02-01",
+   "club": "ARC PESSAC",
+   "division": "CO",
+   "class": "S1F",
+   "face": 0,
+   "email": "elodie@club.fr",
+   "lang": "",
+   "comment": "Tir \"côte à côte\" avec Jean",
+   "note": "",
+   "registered": "2026-12-01T10:05:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 3,
+    "src": {
+     "license": "900002 B",
+     "session": [
+      "2"
+     ],
+     "division": "Compound",
+     "category": "S1",
+     "sex": "Femme",
+     "lastName": "Martin",
+     "firstName": "Élodie",
+     "club": "ARC PESSAC",
+     "birthDate": "01/02/1992",
+     "targetFace": "Trispot",
+     "email": "elodie@club.fr",
+     "registeredAt": "01/12/2026 10:05",
+     "comment": "Tir \"côte à côte\" avec Jean",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "pending",
+    "exclBy": ""
+   },
+   "units": [
+    {
+     "id": 14,
+     "session": 2,
+     "state": 3,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": true,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": 1,
+     "expired": false
+    }
+   ],
+   "elsewhere": [
+    1
+   ],
+   "toDelete": [],
+   "couple": "18 m|tri-40",
+   "faceName": ""
+  },
+  {
+   "id": 11,
+   "source": "file",
+   "key": "0900005E|leroy|hugo",
+   "code": "0900005E",
+   "lastName": "LEROY",
+   "firstName": "Hugo",
+   "sex": 0,
+   "dob": "2014-09-09",
+   "club": "ARC PESSAC",
+   "division": "CL",
+   "class": "U13H",
+   "face": 0,
+   "email": "hugo@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-02T09:00:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 4,
+    "src": {
+     "license": "0900005E",
+     "session": [
+      "2",
+      "3"
+     ],
+     "division": "Classique",
+     "category": "U13",
+     "sex": "Homme",
+     "lastName": "Leroy",
+     "firstName": "Hugo",
+     "club": "ARC PESSAC",
+     "birthDate": "09/09/2014",
+     "targetFace": "Standard",
+     "email": "hugo@club.fr",
+     "registeredAt": "02/12/2026 09:00",
+     "comment": "",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "pending",
+    "exclBy": ""
+   },
+   "units": [
+    {
+     "id": 15,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    },
+    {
+     "id": 16,
+     "session": 3,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-60",
+   "faceName": ""
+  },
+  {
+   "id": 12,
+   "source": "file",
+   "key": "0900004D|petit|lea",
+   "code": "0900004D",
+   "lastName": "PETIT",
+   "firstName": "Léa",
+   "sex": 1,
+   "dob": "2016-04-04",
+   "club": "ARC CESTAS",
+   "division": "CL",
+   "class": "U11F",
+   "face": 0,
+   "email": "lea@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-02T09:30:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 5,
+    "src": {
+     "license": "0900004D",
+     "session": [
+      "2"
+     ],
+     "division": "Classique",
+     "category": "U11",
+     "sex": "Femme",
+     "lastName": "Petit",
+     "firstName": "Léa",
+     "club": "ARC CESTAS",
+     "birthDate": "04/04/2016",
+     "targetFace": "Standard",
+     "email": "lea@club.fr",
+     "registeredAt": "02/12/2026 09:30",
+     "comment": "",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "pending",
+    "exclBy": ""
+   },
+   "units": [
+    {
+     "id": 17,
+     "session": 2,
+     "state": 3,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": true,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": 2,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-80",
+   "faceName": ""
+  },
+  {
+   "id": 13,
+   "source": "file",
+   "key": "0999999Z|inconnu|personne",
+   "code": "0900009J",
+   "lastName": "THOMAS",
+   "firstName": "Lucas",
+   "sex": 0,
+   "dob": "1999-07-07",
+   "club": "CLUB Z",
+   "division": "CL",
+   "class": "S1H",
+   "face": 0,
+   "email": "x@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-02T10:00:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 6,
+    "src": {
+     "license": "0999999Z",
+     "session": [
+      "2"
+     ],
+     "division": "Classique",
+     "category": "S1",
+     "sex": "Homme",
+     "lastName": "Inconnu",
+     "firstName": "Personne",
+     "club": "CLUB",
+     "birthDate": "01/01/1990",
+     "targetFace": "Standard",
+     "email": "x@club.fr",
+     "registeredAt": "02/12/2026 10:00",
+     "comment": "",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": [
+      {
+       "k": "warn.identity",
+       "p": {
+        "name": "THOMAS Lucas"
+       }
+      },
+      {
+       "k": "warn.otherRequest",
+       "p": {
+        "s": 2
+       }
+      }
+     ]
+    },
+    "srState": "pending",
+    "exclBy": "",
+    "fix": {
+     "license": "0900009J"
+    }
+   },
+   "units": [],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 14,
+   "source": "file",
+   "key": "0900007G|durand|paul",
+   "code": "0900007G",
+   "lastName": "DURAND",
+   "firstName": "Paul",
+   "sex": 0,
+   "dob": "1960-01-01",
+   "club": "CLUB D",
+   "division": "BB",
+   "class": "S3H",
+   "face": 0,
+   "email": "paul@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-02T11:00:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 7,
+    "src": {
+     "license": "0900007G",
+     "session": [
+      "Samedi après-midi"
+     ],
+     "division": "Arc nu",
+     "category": "S3",
+     "sex": "Homme",
+     "lastName": "Durand",
+     "firstName": "Paul",
+     "club": "CLUB D",
+     "birthDate": "01/01/1960",
+     "targetFace": "Standard",
+     "email": "paul@club.fr",
+     "registeredAt": "02/12/2026 11:00",
+     "comment": "",
+     "state": "Oui",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "accepted",
+    "exclBy": ""
+   },
+   "units": [
+    {
+     "id": 19,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 15,
+   "source": "file",
+   "key": "0900006F|expire|anne",
+   "code": "0900006F",
+   "lastName": "EXPIRE",
+   "firstName": "Anne",
+   "sex": 1,
+   "dob": "1980-01-01",
+   "club": "CLUB X",
+   "division": "CL",
+   "class": "S2F",
+   "face": 0,
+   "email": "anne@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-03T08:00:00+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": {
+    "line": 8,
+    "src": {
+     "license": "0900006F",
+     "session": [
+      "2"
+     ],
+     "division": "Classique",
+     "category": "S2",
+     "sex": "Femme",
+     "lastName": "Expire",
+     "firstName": "Anne",
+     "club": "CLUB X",
+     "birthDate": "01/01/1980",
+     "targetFace": "Standard",
+     "email": "anne@club.fr",
+     "registeredAt": "03/12/2026 08:00",
+     "comment": "",
+     "state": "Non",
+     "refusalReason": ""
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": [
+      {
+       "k": "warn.licenseInvalid",
+       "p": {
+        "status": "Unknown status by the date of the tournament"
+       }
+      }
+     ]
+    },
+    "srState": "pending",
+    "exclBy": "",
+    "fix": [],
+    "ack": true
+   },
+   "units": [
+    {
+     "id": 20,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 16,
+   "source": "file",
+   "key": "0900003C|roux|marc",
+   "code": "0900003C",
+   "lastName": "ROUX",
+   "firstName": "Marc",
+   "sex": 0,
+   "dob": "1970-05-05",
+   "club": "CLUB Z",
+   "division": "CL",
+   "class": "S2H",
+   "face": 0,
+   "email": "marc@club.fr",
+   "lang": "",
+   "comment": "",
+   "note": "",
+   "registered": "2026-12-03T09:00:00+00:00",
+   "excluded": true,
+   "exclReason": "Départ complet",
+   "data": {
+    "line": 9,
+    "src": {
+     "license": "0900003C",
+     "session": [
+      "3"
+     ],
+     "division": "Classique",
+     "category": "S2",
+     "sex": "Homme",
+     "lastName": "Roux",
+     "firstName": "Marc",
+     "club": "CLUB Z",
+     "birthDate": "05/05/1970",
+     "targetFace": "Standard",
+     "email": "marc@club.fr",
+     "registeredAt": "03/12/2026 09:00",
+     "comment": "",
+     "state": "Refus",
+     "refusalReason": "Départ complet"
+    },
+    "missing": false,
+    "issues": {
+     "errors": [],
+     "warnings": []
+    },
+    "srState": "refused",
+    "exclBy": "source"
+   },
+   "units": [
+    {
+     "id": 21,
+     "session": 3,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
   }
  ],
+ "file": {
+  "mapping": {
+   "columns": {
+    "license": [
+     "Numéro de licence"
+    ],
+    "session": [
+     "Départ"
+    ],
+    "division": [
+     "Arme"
+    ],
+    "category": [
+     "Catégorie d'age"
+    ],
+    "sex": [
+     "Sexe"
+    ],
+    "lastName": [
+     "Nom"
+    ],
+    "firstName": [
+     "Prénom"
+    ],
+    "club": [
+     "Club"
+    ],
+    "birthDate": [
+     "Date de naissance"
+    ],
+    "targetFace": [
+     "Blason"
+    ],
+    "email": [
+     "Email"
+    ],
+    "registeredAt": [
+     "Date et heure inscription"
+    ],
+    "comment": [
+     "Renseignements supplémentaires"
+    ],
+    "state": [
+     "Demande traitée"
+    ],
+    "refusalReason": [
+     "Motif de refus"
+    ]
+   },
+   "values": {
+    "division": {
+     "Classique": "CL",
+     "Compound": "CO",
+     "Arc nu": "BB"
+    },
+    "state": {
+     "Non": "pending",
+     "Oui": "accepted",
+     "Refus": "refused"
+    }
+   },
+   "profile": "sportregions",
+   "importedAt": "2026-11-30T07:25:04+00:00"
+  },
+  "profiles": [
+   {
+    "id": "sportregions",
+    "name": "SportRegions",
+    "builtin": true,
+    "columns": {
+     "license": [
+      "Numéro de licence"
+     ],
+     "session": [
+      "Départ"
+     ],
+     "division": [
+      "Arme"
+     ],
+     "category": [
+      "Catégorie d'age"
+     ],
+     "sex": [
+      "Sexe"
+     ],
+     "lastName": [
+      "Nom"
+     ],
+     "firstName": [
+      "Prénom"
+     ],
+     "club": [
+      "Club"
+     ],
+     "birthDate": [
+      "Date de naissance"
+     ],
+     "targetFace": [
+      "Blason"
+     ],
+     "email": [
+      "Email"
+     ],
+     "registeredAt": [
+      "Date et heure inscription"
+     ],
+     "comment": [
+      "Renseignements supplémentaires",
+      "Informations complémentaires"
+     ],
+     "state": [
+      "Demande traitée"
+     ],
+     "refusalReason": [
+      "Motif de refus"
+     ]
+    },
+    "values": {
+     "division": {
+      "Classique": "CL",
+      "Compound": "CO",
+      "Arc nu": "BB"
+     },
+     "state": {
+      "Non": "pending",
+      "Oui": "accepted",
+      "Refus": "refused"
+     }
+    }
+   },
+   {
+    "id": "custom",
+    "name": "",
+    "builtin": true,
+    "columns": {
+     "license": [
+      "numero de licence",
+      "licence",
+      "license",
+      "n licence",
+      "num licence",
+      "code"
+     ],
+     "session": [
+      "depart",
+      "departs",
+      "session"
+     ],
+     "division": [
+      "arme",
+      "arc",
+      "division",
+      "type d'arc",
+      "bow"
+     ],
+     "category": [
+      "categorie d'age",
+      "categorie",
+      "classe",
+      "class",
+      "category"
+     ],
+     "sex": [
+      "sexe",
+      "genre",
+      "sex",
+      "gender"
+     ],
+     "lastName": [
+      "nom",
+      "nom de famille",
+      "last name",
+      "family name",
+      "surname"
+     ],
+     "firstName": [
+      "prenom",
+      "first name",
+      "given name"
+     ],
+     "club": [
+      "club",
+      "structure"
+     ],
+     "birthDate": [
+      "date de naissance",
+      "naissance",
+      "date of birth",
+      "birth date",
+      "dob"
+     ],
+     "targetFace": [
+      "blason",
+      "target face"
+     ],
+     "email": [
+      "email",
+      "e-mail",
+      "mail",
+      "courriel",
+      "adresse email",
+      "adresse mail"
+     ],
+     "registeredAt": [
+      "date et heure inscription",
+      "date inscription",
+      "date d'inscription",
+      "registration date",
+      "registered"
+     ],
+     "comment": [
+      "commentaire",
+      "commentaires",
+      "remarque",
+      "remarques",
+      "comment",
+      "comments",
+      "renseignements supplementaires",
+      "informations complementaires"
+     ],
+     "state": [
+      "demande traitee",
+      "statut de l'inscription",
+      "statut inscription"
+     ],
+     "refusalReason": [
+      "motif de refus"
+     ]
+    },
+    "values": {}
+   }
+  ],
+  "fields": [
+   "license",
+   "session",
+   "division",
+   "category",
+   "sex",
+   "lastName",
+   "firstName",
+   "club",
+   "birthDate",
+   "targetFace",
+   "email",
+   "registeredAt",
+   "comment",
+   "state",
+   "refusalReason"
+  ],
+  "required": [
+   "license",
+   "session",
+   "division"
+  ],
+  "report": {
+   "accept": [],
+   "refuse": []
+  },
+  "faces": [
+   {
+    "id": 1,
+    "name": "Blason Unique 40cm"
+   },
+   {
+    "id": 2,
+    "name": "Blason Unique 60cm"
+   },
+   {
+    "id": 3,
+    "name": "Blason Unique 80cm"
+   },
+   {
+    "id": 4,
+    "name": "Trispot Poulie 6-10 40cm"
+   },
+   {
+    "id": 5,
+    "name": "Blason Débutant/Découverte"
+   },
+   {
+    "id": 6,
+    "name": "Trispot Classique 6-10 40cm"
+   },
+   {
+    "id": 7,
+    "name": "Trispot Classique 6-10 60cm"
+   }
+  ],
+  "classes": [
+   {
+    "id": "U11F",
+    "name": "U11 Femme",
+    "divisions": [
+     "CL"
+    ]
+   },
+   {
+    "id": "U11H",
+    "name": "U11 Homme",
+    "divisions": [
+     "CL"
+    ]
+   },
+   {
+    "id": "U13F",
+    "name": "U13 Femme",
+    "divisions": [
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U13H",
+    "name": "U13 Homme",
+    "divisions": [
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U15F",
+    "name": "U15 Femme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U15H",
+    "name": "U15 Homme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U18F",
+    "name": "U18 Femme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U18H",
+    "name": "U18 Homme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U21F",
+    "name": "U21 Femme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "U21H",
+    "name": "U21 Homme",
+    "divisions": [
+     "BB",
+     "CL",
+     "CO",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S1F",
+    "name": "Senior 1 Femme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S1H",
+    "name": "Senior 1 Homme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S2F",
+    "name": "Senior 2 Femme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S2H",
+    "name": "Senior 2 Homme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S3F",
+    "name": "Senior 3 Femme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "S3H",
+    "name": "Senior 3 Homme",
+    "divisions": [
+     "BB",
+     "CO",
+     "CL",
+     "OPCL",
+     "FECL",
+     "OPCO",
+     "FECO",
+     "W1",
+     "CHCL",
+     "CRCL",
+     "CHCO",
+     "CRCO",
+     "HV1",
+     "HV2",
+     "HLCL",
+     "HLCO",
+     "SU1",
+     "SU2"
+    ]
+   },
+   {
+    "id": "DEC",
+    "name": "Découverte",
+    "divisions": [
+     "CL"
+    ]
+   },
+   {
+    "id": "DEB",
+    "name": "Débutant",
+    "divisions": [
+     "CL"
+    ]
+   }
+  ]
+ },
  "lookupCount": 10,
  "isAdmin": false,
  "channel": "stable",

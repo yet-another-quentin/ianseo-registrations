@@ -53,6 +53,11 @@ function rg_t($key, $params = array()) {
 			'email' => 'Invalid email address (no "+", as IANSEO requires)',
 			'notFound' => 'Request not found',
 			'until' => 'Invalid answer date',
+			'fileColumn' => 'No column chosen for the field "{field}"',
+			'fileFormat' => 'Unreadable file: CSV, xlsx, xls or ods expected',
+			'fileTooBig' => 'File too large (10 MB at most)',
+			'fileEmpty' => 'The file holds no row',
+			'profileName' => 'Give the profile a name',
 			'hasEntries' => 'This request has entries in IANSEO: refuse it instead',
 			'channelInvalid' => 'Invalid channel',
 			'repoMissing' => 'Repository not configured',
@@ -96,6 +101,11 @@ function rg_t($key, $params = array()) {
 			'email' => 'Adresse email invalide (sans « + », comme l\'exige IANSEO)',
 			'notFound' => 'Demande introuvable',
 			'until' => 'Date de réponse invalide',
+			'fileColumn' => 'Aucune colonne choisie pour le champ « {field} »',
+			'fileFormat' => 'Fichier illisible : CSV, xlsx, xls ou ods attendu',
+			'fileTooBig' => 'Fichier trop gros (10 Mo au plus)',
+			'fileEmpty' => 'Le fichier ne contient aucune ligne',
+			'profileName' => 'Donner un nom au profil',
 			'hasEntries' => 'Cette demande a des participants dans IANSEO : la refuser plutôt',
 			'channelInvalid' => 'Canal invalide',
 			'repoMissing' => 'Dépôt non configuré',
@@ -449,7 +459,8 @@ function rg_occupants($ref, $entries, $requests) {
 			'couple' => rg_couple_of($ref, $e['division'], $e['class'], $e['face']));
 	}
 	foreach ($requests as $r) {
-		if ($r['excluded']) continue;
+		// file rows in error (unknown license, session or category…) take no place until fixed
+		if ($r['excluded'] or rg_file_status_of($r['data'] ?? null) === 'error') continue;
 		$couple = rg_couple_of($ref, $r['division'], $r['class'], $r['face']);
 		foreach ($r['units'] as $u) {
 			$session = rg_held_session($u, $today);
@@ -550,6 +561,21 @@ function rg_class_for($tour, $dob, $sex, $div) {
 	return $r ? array('id' => (string)$r->ClId, 'name' => (string)$r->ClDescription) : null;
 }
 
+// Every age class of the archer for a division, in ListLoad's order: the classes List load accepts for them.
+function rg_age_classes($tour, $dob, $sex, $div) {
+	if (!$dob) return array();
+	$age = intval(substr($tour->ToWhenTo, 0, 4)) - intval(substr($dob, 0, 4));
+	$out = array();
+	$q = safe_r_sql("select distinct ClId from Classes
+		inner join Divisions on DivTournament=ClTournament and DivAthlete=ClAthlete and DivId=" . StrSafe_DB($div) . "
+		where ClTournament=" . intval($tour->ToId) . " and DivAthlete='1'
+			and (ClDivisionsAllowed='' or find_in_set(DivId, ClDivisionsAllowed))
+			and ClSex in (-1, " . intval($sex) . ") and ClAgeFrom<=$age and ClAgeTo>=$age
+		order by ClViewOrder, DivViewOrder");
+	while ($r = safe_fetch($q)) $out[] = (string)$r->ClId;
+	return $out;
+}
+
 // ---------- requests ----------
 
 // Requests of a competition with their units (module tables only), by id.
@@ -567,6 +593,8 @@ function rg_requests_raw($TourId) {
 			// ISO 8601 with offset: IANSEO runs PHP in UTC, the browser shows local time
 			'registered' => date('c', strtotime($r->RqRegistered)),
 			'excluded' => intval($r->RqExcluded) === 1, 'exclReason' => (string)$r->RqExclReason,
+			// file source: what was read, its issues and the organiser's corrections (file.php)
+			'data' => $r->RqSource === 'file' ? (json_decode((string)$r->RqData, true) ?: null) : null,
 			'units' => array(),
 		);
 	}
@@ -871,7 +899,8 @@ function rg_validate($TourId, $ids) {
 	foreach ($rows as $row) {
 		$u = $row['unit'];
 		$r = $row['request'];
-		if (intval($r->RqExcluded)) continue;
+		// file rows: only ready ones (no error, warnings accepted)
+		if (intval($r->RqExcluded) or ($r->RqSource === 'file' and rg_file_status_of(json_decode((string)$r->RqData, true)) !== 'ok')) continue;
 		$done[] = intval($u->UnId);
 		if (isset($has[rg_license_key($r->RqCode) . '|' . intval($u->UnSession)])) continue;
 		$lines[] = array(
@@ -986,7 +1015,17 @@ function rg_context($TourId) {
 		'settings' => rg_settings_json($settings),
 		'places' => rg_places_json(rg_places_of($ref, $settings, $entries, $requests)),
 		'outside' => rg_outside_counts($entries, $requests) ?: new stdClass(),
-		'requests' => rg_requests_view($ref, $requests, $entries),
+		'requests' => ($view = rg_requests_view($ref, $requests, $entries)),
+		'file' => array(
+			'mapping' => rg_param_get($TourId, 'fileMapping', null),
+			'profiles' => array_map(function ($p) { return array('id' => $p['id'], 'name' => $p['name'], 'builtin' => !empty($p['builtin']),
+				'columns' => $p['columns'] ?: new stdClass(), 'values' => $p['values'] ?: new stdClass()); }, rg_file_profiles()),
+			'fields' => array_keys(RG_FILE_FIELDS),
+			'required' => array_keys(array_filter(RG_FILE_FIELDS, function ($f) { return !empty($f['required']); })),
+			'report' => rg_file_report($view),
+			'faces' => array_map(function ($f) { return array('id' => $f['id'], 'name' => $f['name']); }, $ref['faces']),
+			'classes' => $ref['classes'],
+		),
 		'lookupCount' => intval($lookup->n),
 		'isAdmin' => $isAdmin,
 		'channel' => rg_channel(),
@@ -1000,3 +1039,4 @@ function rg_context($TourId) {
 
 // The online form source (settings, protections) is part of every page: rg_clean_settings() uses rg_clean_form().
 require_once(__DIR__ . '/form.php');
+require_once(__DIR__ . '/file.php');

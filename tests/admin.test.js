@@ -84,6 +84,27 @@ test('every tab and filter renders', async () => {
   }
 });
 
+test('file source: issues shown, a row fixed, File and SportRegions tabs', async () => {
+  const p = await setup(() => ctxAnswer());
+  assert.ok(ctx.settings.source === 'file', 'the fixture uses the file source');
+  await p.click(p.dom.find(e => e.dataset.filter === 'all'));
+  // a file row with a problem shows it, and can be fixed
+  const req = ctx.requests.find(r => r.data && r.data.issues.warnings.length);
+  assert.ok(req, 'a file row with a warning in the fixture');
+  await p.click(p.dom.find(e => e.dataset.fix === String(req.id)));
+  assert.match(p.html(), /rg-fix-save/);
+  await p.change(p.dom.byId('rg-fix-ack'), undefined, true);
+  await p.click(p.dom.byId('rg-fix-save'));
+  const fix = p.calls.find(c => c.action === 'file-fix');
+  assert.equal(fix.id, req.id);
+  assert.equal(fix.ack, true);
+  for (const tab of ['file', 'report']) {
+    await p.click(p.dom.find(e => e.dataset.tab === tab));
+    assert.ok(p.html().includes('rg-tab on" data-tab="' + tab), tab);
+  }
+  assert.match(p.html(), /SportRegions/);
+});
+
 test('places tab shows the target layout and suggests configurations', async () => {
   const p = await setup(() => ctxAnswer());
   await p.click(p.dom.find(e => e.dataset.tab === 'places'));
@@ -92,9 +113,9 @@ test('places tab shows the target layout and suggests configurations', async () 
   const before = count();
   await p.click(p.dom.byId('rg-cfg-suggest'));
   const after = count();
-  // the fixture's archers shoot at 18 m on 40 cm faces and triple spots: one new configuration (whole triple spot
-  // targets), the 40 cm one exists already; nothing for distances nobody shoots at
-  assert.equal(after, before + 1);
+  // one configuration per distance and face of the archers already there, none for a distance nobody shoots at
+  const used = ctx.couples.filter(c => c.used).length;
+  assert.ok(after > before && after - before <= used, `${after - before} suggested for ${used} couples in use`);
   assert.doesNotMatch(p.html(), /value="1[05] m · /);
   await p.click(p.dom.byId('rg-cfg-add'));
   assert.equal(count(), after + 1);

@@ -46,6 +46,8 @@
 #rg-admin .rg-text { font: inherit; width: 100%; max-width: 640px; padding: 6px; border: 1px solid #c9c6be; border-radius: 4px; }
 #rg-admin .rg-comment { margin-top: 2px; font-style: italic; color: #555; max-width: 260px; white-space: pre-wrap; }
 #rg-admin .rg-warn-text { color: #9a6700; }
+#rg-admin .rg-err-text { color: #b3261e; }
+#rg-admin select[multiple] { min-width: 14em; }
 #rg-admin .rg-muted { color: #6b6a66; }
 #rg-admin .rg-small { font-size: 12px; }
 #rg-admin .rg-alert { padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; }
