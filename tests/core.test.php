@@ -125,6 +125,29 @@ check('waiting list order', array_column(rg_waitlist_sort(array(
 	array('id' => 4, 'priority' => -1, 'registered' => '2025-12-01'),
 )), 'id'), array(2, 3, 1, 4));
 
+// ---------- proposals ----------
+$prop = array('state' => RG_PROPOSED, 'session' => 1, 'offered' => 2, 'until' => '2027-01-10', 'waited' => true);
+check('proposal held until its date', rg_held_session($prop, '2027-01-10'), 2);
+check('proposal expired the day after', rg_held_session($prop, '2027-01-11'), 0);
+check('expired flag', rg_proposal_expired($prop, '2027-01-11'), true);
+check('pending holds its session', rg_held_session(array('state' => RG_PENDING, 'session' => 3, 'offered' => 0, 'until' => ''), '2027-01-01'), 3);
+check('waiting holds nothing', rg_held_session(array('state' => RG_WAITING, 'session' => 3, 'offered' => 0, 'until' => ''), '2027-01-01'), 0);
+$clear = array('offered' => 0, 'until' => null, 'sentAt' => null);
+check('accept another session: moved', rg_answer_changes($prop, 'accept'),
+	array('unit' => array('state' => RG_PENDING) + $clear + array('session' => 2, 'from' => 1), 'add' => null));
+check('accept and stay waiting: a new pending unit', rg_answer_changes($prop, 'acceptWait'),
+	array('unit' => array('state' => RG_WAITING) + $clear, 'add' => array('session' => 2, 'state' => RG_PENDING, 'from' => 1)));
+$offer = array('state' => RG_PROPOSED, 'session' => 2, 'offered' => 2, 'until' => '2027-01-10', 'waited' => true);
+check('accept a freed place: pending in its session', rg_answer_changes($offer, 'accept'),
+	array('unit' => array('state' => RG_PENDING) + $clear, 'add' => null));
+check('no "stay waiting" for a freed place', rg_answer_changes($offer, 'acceptWait'), null);
+check('refuse and stay waiting', rg_answer_changes($prop, 'refuseWait')['unit']['state'], RG_WAITING);
+check('refuse and leave', rg_answer_changes($prop, 'refuse')['unit']['state'], RG_WITHDRAWN);
+check('cancel: back to the waiting list', rg_answer_changes($prop, 'cancel')['unit']['state'], RG_WAITING);
+check('cancel: back to pending when it was not waiting', rg_answer_changes(array('waited' => false) + $prop, 'cancel')['unit']['state'], RG_PENDING);
+check('no answer without a proposal', rg_answer_changes(array('state' => RG_WAITING) + $prop, 'accept'), null);
+check('unknown answer', rg_answer_changes($prop, 'maybe'), null);
+
 // ---------- comparison with IANSEO ----------
 $cmp = rg_compare(array(
 	array('id' => 1, 'code' => '123456A', 'excluded' => false, 'units' => array(

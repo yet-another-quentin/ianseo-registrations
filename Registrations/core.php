@@ -334,6 +334,59 @@ function rg_waitlist_sort($rows) {
 	return $rows;
 }
 
+// ---------- proposals ----------
+
+// An offered place is held until its answer date (included); after it, the proposal has expired and holds nothing.
+function rg_proposal_expired($unit, $today) {
+	return intval($unit['state']) === RG_PROPOSED and (string)$unit['until'] !== '' and (string)$unit['until'] < $today;
+}
+
+/**
+ * Session where a unit holds a place, or 0: pending units in their session, offered places (until their answer date)
+ * in the offered session. Validated units count through their entry, the waiting list holds nothing.
+ */
+function rg_held_session($unit, $today) {
+	$state = intval($unit['state']);
+	if ($state === RG_PENDING) return intval($unit['session']);
+	if ($state === RG_PROPOSED and !rg_proposal_expired($unit, $today)) return intval($unit['offered']);
+	return 0;
+}
+
+/**
+ * Changes of a unit when the archer answers a proposal (pure: returns the updates, or null when not allowed).
+ * $unit: {state, session, offered, waited}; $answer:
+ *   accept      takes the offered place: pending in the offered session (moved from its session when different);
+ *   acceptWait  takes the offered place and stays on the waiting list of its full session (offered ≠ session);
+ *   refuseWait  refuses, stays on the waiting list of its session;
+ *   refuse      refuses and leaves (withdrawn);
+ *   cancel      the organiser withdraws the proposal: back to the waiting list, or to pending when it was not waiting.
+ * Returns ['unit' => [field => value], 'add' => {session, state, from} | null]: 'add' is a new unit (acceptWait).
+ */
+function rg_answer_changes($unit, $answer) {
+	if (intval($unit['state']) !== RG_PROPOSED) return null;
+	$session = intval($unit['session']);
+	$offered = intval($unit['offered']);
+	$back = !empty($unit['waited']) ? RG_WAITING : RG_PENDING;
+	$clear = array('offered' => 0, 'until' => null, 'sentAt' => null);
+	switch ($answer) {
+		case 'accept':
+			$u = array('state' => RG_PENDING) + $clear;
+			if ($offered and $offered !== $session) $u += array('session' => $offered, 'from' => $session);
+			return array('unit' => $u, 'add' => null);
+		case 'acceptWait':
+			if (!$offered or $offered === $session) return null;
+			return array('unit' => array('state' => RG_WAITING) + $clear,
+				'add' => array('session' => $offered, 'state' => RG_PENDING, 'from' => $session));
+		case 'refuseWait':
+			return array('unit' => array('state' => RG_WAITING) + $clear, 'add' => null);
+		case 'refuse':
+			return array('unit' => array('state' => RG_WITHDRAWN) + $clear, 'add' => null);
+		case 'cancel':
+			return array('unit' => array('state' => $back) + $clear, 'add' => null);
+	}
+	return null;
+}
+
 // ---------- comparison with IANSEO ----------
 
 /**

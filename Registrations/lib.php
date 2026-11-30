@@ -51,6 +51,7 @@ function rg_t($key, $params = array()) {
 			'reason.noCouple' => 'no target planned for this distance and target face',
 			'email' => 'Invalid email address (no "+", as IANSEO requires)',
 			'notFound' => 'Request not found',
+			'until' => 'Invalid answer date',
 			'hasEntries' => 'This request has entries in IANSEO: refuse it instead',
 			'channelInvalid' => 'Invalid channel',
 			'repoMissing' => 'Repository not configured',
@@ -92,6 +93,7 @@ function rg_t($key, $params = array()) {
 			'reason.noCouple' => 'aucune cible prévue pour cette distance et ce blason',
 			'email' => 'Adresse email invalide (sans « + », comme l\'exige IANSEO)',
 			'notFound' => 'Demande introuvable',
+			'until' => 'Date de réponse invalide',
 			'hasEntries' => 'Cette demande a des participants dans IANSEO : la refuser plutôt',
 			'channelInvalid' => 'Canal invalide',
 			'repoMissing' => 'Dépôt non configuré',
@@ -164,6 +166,8 @@ function rg_clean_settings($s, $ref) {
 		'source' => in_array($s['source'] ?? '', RG_SOURCES, true) ? $s['source'] : 'none',
 		'directImport' => !isset($s['directImport']) || !empty($s['directImport']),
 		'waitlist' => !isset($s['waitlist']) || !empty($s['waitlist']),
+		// days the archer has to answer a proposal (another session, or a freed place)
+		'proposalDays' => max(1, min(30, intval($s['proposalDays'] ?? 3) ?: 3)),
 		'quotas' => rg_clean_quotas($s['quotas'] ?? array(), $orders, array_column($ref['divisions'], 'id')),
 		'configs' => $configs,
 		'layout' => rg_clean_layout($s['layout'] ?? array(), $orders, array_column($configs, 'id')),
@@ -413,12 +417,13 @@ function rg_entries($TourId) {
 
 /**
  * Places taken: every archer entered in IANSEO (any origin and status, as IANSEO's own session check), plus the units
- * holding a place: pending ones not yet in IANSEO, and offered places (lot 2). Validated units count through their
- * entry; the waiting list holds no place.
+ * holding a place: pending ones not yet in IANSEO, and offered places until their answer date (rg_held_session()).
+ * Validated units count through their entry; the waiting list holds no place.
  */
 function rg_occupants($ref, $entries, $requests) {
 	$entered = array();
 	$out = array();
+	$today = date('Y-m-d');
 	foreach ($entries as $e) {
 		if (!$e['athlete']) continue;
 		$entered[rg_license_key($e['code']) . '|' . $e['session']] = true;
@@ -429,7 +434,7 @@ function rg_occupants($ref, $entries, $requests) {
 		if ($r['excluded']) continue;
 		$couple = rg_couple_of($ref, $r['division'], $r['class'], $r['face']);
 		foreach ($r['units'] as $u) {
-			$session = $u['state'] === RG_PENDING ? $u['session'] : ($u['state'] === RG_PROPOSED ? $u['offered'] : 0);
+			$session = rg_held_session($u, $today);
 			if (!$session or isset($entered[rg_license_key($r['code']) . '|' . $session])) continue;
 			$out[] = array('session' => $session, 'division' => $r['division'], 'couple' => $couple, 'n' => 1);
 		}
@@ -577,12 +582,14 @@ function rg_requests_view($ref, $requests, $entries) {
 	}
 	$rank = array();
 	foreach ($waiting as $list) foreach (rg_waitlist_sort($list) as $i => $w) $rank[$w['id']] = $i + 1;
+	$today = date('Y-m-d');
 	$out = array();
 	foreach ($requests as $r) {
 		$c = $cmp[$r['id']];
 		foreach ($r['units'] as &$u) {
 			$u['ianseo'] = $c['units'][$u['id']] ?? '';
 			$u['rank'] = $rank[$u['id']] ?? null;
+			$u['expired'] = rg_proposal_expired($u, $today);
 		}
 		unset($u);
 		$r['elsewhere'] = $c['elsewhere'];
@@ -646,9 +653,83 @@ function rg_taken_sessions($code, $entries, $requests) {
 	foreach ($entries as $e) if (rg_license_key($e['code']) === $key) $taken[$e['session']] = true;
 	foreach ($requests as $r) {
 		if ($r['excluded'] or rg_license_key($r['code']) !== $key) continue;
-		foreach ($r['units'] as $u) if (!in_array($u['state'], array(RG_REFUSED, RG_WITHDRAWN), true)) $taken[$u['session']] = true;
+		foreach ($r['units'] as $u) {
+			if (in_array($u['state'], array(RG_REFUSED, RG_WITHDRAWN), true)) continue;
+			$taken[$u['session']] = true;
+			if ($u['state'] === RG_PROPOSED and $u['offered']) $taken[$u['offered']] = true;
+		}
 	}
 	return array_keys($taken);
+}
+
+/**
+ * Proposes a place to the archer of a unit (waiting list or pending): another session ($to ≠ its session), or the
+ * freed place of its own session ($to = its session). The place is held until $until (yyyy-mm-dd, default: today +
+ * the proposalDays setting). Checked under the competition's lock; $force books it even without a free place.
+ * Returns the unit's request id.
+ */
+function rg_propose($TourId, $unitId, $to, $until = '', $force = false) {
+	$TourId = intval($TourId);
+	$ref = rg_reference($TourId);
+	$to = intval($to);
+	if (!in_array($to, array_column($ref['sessions'], 'order'), true)) rg_fail('session');
+	$settings = rg_settings($TourId, $ref);
+	if ($until === '') $until = date('Y-m-d', time() + 86400 * $settings['proposalDays']);
+	if (!rg_valid_date($until) or $until < date('Y-m-d')) rg_fail('until');
+	if (!rg_lock($TourId)) rg_fail('busy');
+	try {
+		$requests = rg_requests_raw($TourId);
+		$entries = rg_entries($TourId);
+		$req = $unit = null;
+		foreach ($requests as $r) foreach ($r['units'] as $u) if ($u['id'] === intval($unitId)) { $req = $r; $unit = $u; }
+		if (!$unit or $req['excluded'] or !in_array($unit['state'], array(RG_WAITING, RG_PENDING), true)) rg_fail('notFound');
+		if ($to !== $unit['session'] and in_array($to, rg_taken_sessions($req['code'], $entries, $requests), true)) rg_fail('already', array('n' => $to));
+		// its own pending place does not count against it
+		$others = $requests;
+		foreach ($others[$req['id']]['units'] as &$u) if ($u['id'] === $unit['id']) $u['state'] = RG_WAITING;
+		unset($u);
+		$places = rg_places_of($ref, $settings, $entries, $others);
+		$reason = rg_unavailable($places[$to] ?? null, $req['division'], rg_couple_of($ref, $req['division'], $req['class'], $req['face']));
+		if ($reason !== '' and !$force) rg_fail('unavailable', array('n' => $to, 'reason' => rg_t('reason.' . $reason)));
+		safe_w_sql("update RegUnits set UnState=" . RG_PROPOSED . ", UnOffered=$to, UnUntil=" . StrSafe_DB($until)
+			. ", UnSentAt=" . StrSafe_DB(date('Y-m-d H:i:s')) . ", UnForced=" . ($reason !== '' ? 1 : 0)
+			. ", UnWaited=if(UnState=" . RG_WAITING . ", 1, UnWaited)"
+			. " where UnTournament=$TourId and UnId=" . intval($unit['id']));
+		return $req['id'];
+	} finally {
+		rg_unlock($TourId);
+	}
+}
+
+// Answer of the archer to a proposal, entered by the organiser (rg_answer_changes()).
+function rg_answer($TourId, $unitId, $answer) {
+	$TourId = intval($TourId);
+	$u = safe_fetch(safe_r_sql("select * from RegUnits where UnTournament=$TourId and UnId=" . intval($unitId)));
+	if (!$u) rg_fail('notFound');
+	$ch = rg_answer_changes(array('state' => intval($u->UnState), 'session' => intval($u->UnSession),
+		'offered' => intval($u->UnOffered), 'waited' => intval($u->UnWaited)), (string)$answer);
+	if (!$ch) rg_fail('invalid');
+	$target = intval($ch['unit']['session'] ?? $u->UnSession);
+	if ($target !== intval($u->UnSession)) {
+		$dup = safe_fetch(safe_r_sql("select UnId, UnState from RegUnits where UnRequest=" . intval($u->UnRequest) . " and UnSession=$target"));
+		// the request already has this session (refused or withdrawn earlier): that row goes, this one moves there
+		if ($dup) safe_w_sql("delete from RegUnits where UnId=" . intval($dup->UnId) . " and UnState in (" . RG_REFUSED . "," . RG_WITHDRAWN . ")");
+	}
+	$set = array();
+	foreach ($ch['unit'] as $k => $v) {
+		$col = array('state' => 'UnState', 'session' => 'UnSession', 'from' => 'UnFrom', 'offered' => 'UnOffered', 'until' => 'UnUntil', 'sentAt' => 'UnSentAt')[$k];
+		$set[] = $col . '=' . ($v === null ? 'NULL' : intval($v));
+	}
+	$set[] = 'UnDecided=' . StrSafe_DB(date('Y-m-d H:i:s'));
+	$set[] = 'UnNotified=0';
+	safe_w_sql("update RegUnits set " . implode(', ', $set) . " where UnTournament=$TourId and UnId=" . intval($u->UnId));
+	if ($ch['add']) {
+		$a = $ch['add'];
+		safe_w_sql("delete from RegUnits where UnRequest=" . intval($u->UnRequest) . " and UnSession=" . intval($a['session'])
+			. " and UnState in (" . RG_REFUSED . "," . RG_WITHDRAWN . ")");
+		safe_w_sql("insert into RegUnits set UnRequest=" . intval($u->UnRequest) . ", UnTournament=$TourId, UnSession=" . intval($a['session'])
+			. ", UnState=" . intval($a['state']) . ", UnFrom=" . intval($a['from']) . ", UnWaited=1, UnCreated=" . StrSafe_DB(date('Y-m-d H:i:s')));
+	}
 }
 
 /**

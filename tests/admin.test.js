@@ -73,7 +73,7 @@ const ctxAnswer = () => JSON.parse(JSON.stringify(ctx));
 test('every tab and filter renders', async () => {
   const p = await setup(() => ctxAnswer());
   assert.match(p.html(), /Requests|Demandes/);
-  for (const f of ['todo', 'waitlist', 'validated', 'refused', 'all']) {
+  for (const f of ['todo', 'waitlist', 'proposals', 'validated', 'refused', 'all']) {
     await p.click(p.dom.find(e => e.dataset.filter === f));
     assert.ok(p.html().includes('rg-filter on" data-filter="' + f), f);
   }

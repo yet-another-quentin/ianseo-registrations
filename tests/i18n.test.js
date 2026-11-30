@@ -24,7 +24,9 @@ test('keys built at runtime exist', () => {
   const keys = [];
   for (const n of [0, 1, 2, 3, 4, 5]) keys.push('state.' + n);
   for (const k of ['requests', 'add', 'places', 'settings']) keys.push('tab.' + k);
-  for (const k of ['todo', 'waitlist', 'validated', 'refused', 'all']) keys.push('requests.' + k);
+  for (const k of ['todo', 'waitlist', 'proposals', 'validated', 'refused', 'all']) keys.push('requests.' + k);
+  for (const k of ['accept', 'acceptWait', 'refuseWait', 'refuse', 'cancel']) keys.push('answer.' + k);
+  for (const k of ['propose', 'offer', 'text']) keys.push('act.' + k);
   for (const k of ['entered', 'missing', 'toDelete']) keys.push('ianseo.' + k);
   for (const k of ['already', 'full', 'quota', 'couple', 'noCouple']) keys.push('reason.' + k);
   for (const k of ['manual', 'file', 'form']) keys.push('source.' + k);

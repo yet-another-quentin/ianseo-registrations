@@ -39,6 +39,9 @@
 #rg-admin .rg-missing, #rg-admin .rg-toDelete { color: #b3261e; font-weight: 600; }
 #rg-admin .rg-note { font: inherit; width: 14em; padding: 3px 6px; border: 1px solid #c9c6be; border-radius: 4px; resize: vertical; }
 #rg-admin .rg-actions { white-space: nowrap; }
+#rg-admin .rg-actions button { margin: 1px 0; }
+#rg-admin .rg-sub td { background: #fbfaf6; }
+#rg-admin .rg-text { font: inherit; width: 100%; max-width: 640px; padding: 6px; border: 1px solid #c9c6be; border-radius: 4px; }
 #rg-admin .rg-comment { margin-top: 2px; font-style: italic; color: #555; max-width: 260px; white-space: pre-wrap; }
 #rg-admin .rg-warn-text { color: #9a6700; }
 #rg-admin .rg-muted { color: #6b6a66; }

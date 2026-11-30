@@ -25,6 +25,8 @@
   const state = {
     tab: 'requests', filter: 'todo', selected: new Set(), busy: false, flash: '', flashErr: false,
     notes: {},   // notes being typed, per request (kept across re-renders until saved)
+    proposing: null,   // proposal being prepared: {id (unit), to, until, force}
+    showText: null,    // unit whose proposal text is shown (to send by hand)
     draft: null,
     add: null,
     channel: ctx.channel || 'stable', update: null, updateMsg: '',
@@ -33,7 +35,7 @@
   function freshDraft() {
     const s = ctx.settings;
     return JSON.parse(JSON.stringify({
-      source: s.source, directImport: s.directImport, waitlist: s.waitlist,
+      source: s.source, directImport: s.directImport, waitlist: s.waitlist, proposalDays: s.proposalDays,
       quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {},
     }));
   }
@@ -200,6 +202,53 @@
       if (state.notes[id] === note) delete state.notes[id];
       flash(t('admin.saved'));
     }, e => flash(t('admin.failed', { error: e.message }), true)).then(render);
+  }
+
+  // ----- proposals -----
+
+  const isoDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const defaultUntil = () => isoDay(new Date(Date.now() + 86400000 * (ctx.settings.proposalDays || 3)));
+  const fmtDay = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }) : '');
+
+  // Opens the proposal form of a unit: the freed place of its own session (offer), or another session
+  function startProposal(unit, same) {
+    const others = ctx.sessions.filter(s => s.capacity > 0 && s.order !== unit.session);
+    state.proposing = { id: unit.id, same, to: same ? unit.session : (others[0] || {}).order, until: defaultUntil(), force: false };
+    state.showText = null;
+    render();
+  }
+
+  function sendProposal() {
+    const p = state.proposing;
+    if (!p || !p.to) return;
+    run(async () => {
+      const res = await api('propose', { id: p.id, to: p.to, until: p.until, force: p.force });
+      state.proposing = null;
+      // no email yet: the text to send is shown
+      state.showText = p.id;
+      return res;
+    }, t('admin.saved'));
+  }
+
+  // Freed place offered to the first archer of a session's waiting list
+  function offerFirst(order) {
+    const first = unitRows().filter(({ req, unit }) => !req.excluded && unit.state === ST.WAITING && unit.session === order)
+      .sort((a, b) => a.unit.rank - b.unit.rank)[0];
+    if (!first) return;
+    state.tab = 'requests';
+    state.filter = 'waitlist';
+    startProposal(first.unit, true);
+  }
+
+  function answer(id, value) {
+    run(() => api('answer', { id, answer: value }), t('admin.saved'));
+  }
+
+  // Text of a proposal, for the organiser to send by email or read on the phone
+  function proposalText(req, unit) {
+    const label = o => { const s = sessionByOrder(o); return s ? sessionLabel(s) + (s.start ? ' (' + fmtDay(s.start.slice(0, 10)) + ' ' + s.start.slice(11, 16) + ')' : '') : String(o); };
+    const p = { firstName: req.firstName, tour: ctx.tour.name, from: label(unit.session), to: label(unit.offered), until: fmtDay(unit.until) };
+    return t(unit.offered === unit.session ? 'offer.text' : 'proposal.text', p);
   }
 
   function deleteRequest(id) {
@@ -414,7 +463,10 @@
       }
       // places freed (refusal, entry deleted in IANSEO…) while archers wait: the organiser decides who goes up
       const waiting = waitingCount(s.order);
-      if (waiting && p.free) a.push(['rg-warn', th('alert.waitlistFree', { n: s.order, free: p.free, waiting })]);
+      if (waiting && p.free) {
+        a.push(['rg-warn', th('alert.waitlistFree', { n: s.order, free: p.free, waiting })
+          + ` <button type="button" data-offer-first="${s.order}">${th('act.offerFirst')}</button>`]);
+      }
     }
     return a.map(([c, m]) => `<div class="rg-alert ${c}">${m}</div>`).join('');
   }
@@ -431,9 +483,12 @@
   const waitingCount = order => unitRows().filter(({ req, unit }) => !req.excluded && unit.state === ST.WAITING && unit.session === order).length;
   const isGone = (req, unit) => req.excluded || unit.state === ST.REFUSED || unit.state === ST.WITHDRAWN;
 
+  // an archer in IANSEO in a session the request does not ask for is shown once, on the request's first unit
   const FILTERS = {
-    todo: ({ req, unit }) => unit.ianseo === 'toDelete' || (!isGone(req, unit) && (unit.state === ST.PENDING || unit.ianseo === 'missing' || req.elsewhere.length > 0)),
+    todo: ({ req, unit }) => unit.ianseo === 'toDelete' || unit.expired || (req.elsewhere.length > 0 && req.units[0].id === unit.id)
+      || (!isGone(req, unit) && (unit.state === ST.PENDING || unit.ianseo === 'missing')),
     waitlist: ({ req, unit }) => !req.excluded && unit.state === ST.WAITING,
+    proposals: ({ req, unit }) => !req.excluded && unit.state === ST.PROPOSED,
     validated: ({ unit }) => unit.state === ST.VALIDATED,
     refused: ({ req, unit }) => isGone(req, unit),
     all: () => true,
@@ -486,15 +541,37 @@
     }
     if (unit.forced) st += `<div class="rg-warn-text rg-small">${th('requests.forced')}</div>`;
     if (unit.waited && unit.state !== ST.WAITING) st += `<div class="rg-muted rg-small">${th('requests.waited')}</div>`;
+    if (unit.state === ST.PROPOSED) {
+      st += `<div class="rg-small">${th(unit.offered === unit.session ? 'proposal.offer' : 'proposal.other', { n: unit.offered, until: fmtDay(unit.until) })}</div>`;
+      if (unit.expired) st += `<div class="rg-warn-text rg-small">${th('proposal.expired')}</div>`;
+    }
+    if (unit.from) st += `<div class="rg-muted rg-small">${th('requests.movedFrom', { n: unit.from })}</div>`;
     let ianseo = unit.ianseo ? `<span class="rg-ianseo rg-${esc(unit.ianseo)}" title="${unit.ianseo === 'missing' ? esc(t('ianseo.missingHelp')) : unit.ianseo === 'toDelete' ? esc(t('ianseo.toDeleteHelp')) : ''}">${th('ianseo.' + unit.ianseo)}</span>` : '';
     if (req.elsewhere.length && !isGone(req, unit)) ianseo += `<div class="rg-warn-text rg-small">${th('requests.elsewhere', { list: req.elsewhere.join(', ') })}</div>`;
     const acts = [];
     const act = (a, label) => acts.push(`<button type="button" data-act="${a}" data-id="${unit.id}">${th(label)}</button>`);
     if (!req.excluded) {
-      if (unit.state === ST.PENDING) { act('validate', 'act.validate'); if (ctx.settings.waitlist) act('wait', 'act.wait'); act('refuse', 'act.refuse'); }
-      else if (unit.state === ST.WAITING) { act('promote', 'act.promote'); act('refuse', 'act.refuse'); }
-      else if (unit.state === ST.VALIDATED) { if (unit.ianseo === 'missing') act('reimport', 'act.reimport'); act('withdraw', 'act.withdraw'); }
-      else act('reset', 'act.reset');
+      if (unit.state === ST.PENDING) {
+        act('validate', 'act.validate');
+        if (ctx.settings.waitlist) act('wait', 'act.wait');
+        act('propose', 'act.propose');
+        act('refuse', 'act.refuse');
+      } else if (unit.state === ST.WAITING) {
+        act('promote', 'act.promote');
+        act('offer', 'act.offer');
+        act('propose', 'act.propose');
+        act('refuse', 'act.refuse');
+      } else if (unit.state === ST.PROPOSED) {
+        act('ans-accept', 'answer.accept');
+        if (unit.offered !== unit.session) act('ans-acceptWait', 'answer.acceptWait');
+        act('ans-refuseWait', 'answer.refuseWait');
+        act('ans-refuse', 'answer.refuse');
+        act('ans-cancel', 'answer.cancel');
+        act('text', 'act.text');
+      } else if (unit.state === ST.VALIDATED) {
+        if (unit.ianseo === 'missing') act('reimport', 'act.reimport');
+        act('withdraw', 'act.withdraw');
+      } else act('reset', 'act.reset');
     }
     const neverImported = req.units.every(u => !u.imported);
     if (neverImported && req.units[0].id === unit.id) acts.push(`<button type="button" class="rg-linkbtn" data-del="${req.id}">${th('act.delete')}</button>`);
@@ -510,7 +587,25 @@
       <td>${esc(req.email)}${req.comment ? `<div class="rg-comment">${esc(req.comment)}</div>` : ''}</td>
       <td><textarea class="rg-note" id="rg-note-${unit.id}" data-id="${req.id}" rows="2" maxlength="1000" placeholder="${esc(t('requests.notePlaceholder'))}">${esc(req.id in state.notes ? state.notes[req.id] : req.note)}</textarea></td>
       <td class="rg-actions">${acts.join(' ')}</td>
-    </tr>`;
+    </tr>${renderProposalForm(unit)}${state.showText === unit.id && unit.state === ST.PROPOSED ? `<tr class="rg-sub"><td></td><td colspan="9">
+      <div class="rg-muted rg-small">${th('proposal.textHelp')}</div>
+      <textarea class="rg-text" readonly rows="9">${esc(proposalText(req, unit))}</textarea></td></tr>` : ''}`;
+  }
+
+  function renderProposalForm(unit) {
+    const p = state.proposing;
+    if (!p || p.id !== unit.id) return '';
+    const sessions = ctx.sessions.filter(s => s.capacity > 0 && (p.same ? s.order === unit.session : s.order !== unit.session));
+    return `<tr class="rg-sub"><td></td><td colspan="9"><div class="rg-row">
+      <b>${th(p.same ? 'act.offer' : 'act.propose')}</b>
+      <label>${th('requests.session')} <select id="rg-prop-to" ${p.same ? 'disabled' : ''}>
+        ${sessions.map(s => `<option value="${s.order}" ${p.to === s.order ? 'selected' : ''}>${esc(sessionLabel(s))} – ${th('add.free', { n: (ctx.places[s.order] || { free: 0 }).free })}</option>`).join('')}
+      </select></label>
+      <label>${th('proposal.until')} <input type="date" id="rg-prop-until" value="${esc(p.until)}"></label>
+      <label class="rg-chk"><input type="checkbox" id="rg-prop-force" ${p.force ? 'checked' : ''}> ${th('add.onFull.force')}</label>
+      <button type="button" class="rg-primary" id="rg-prop-send" ${state.busy ? 'disabled' : ''}>${th('proposal.send')}</button>
+      <button type="button" class="rg-linkbtn" id="rg-prop-cancel">${th('proposal.close')}</button>
+    </div><div class="rg-muted rg-small">${th('proposal.help')}</div></td></tr>`;
   }
 
   // ----- manual addition -----
@@ -677,6 +772,7 @@
       <div class="rg-muted rg-small">${th('settings.sourceHelp')}</div>
       <label class="rg-chk"><input type="checkbox" id="rg-direct" ${d.directImport ? 'checked' : ''} ${d.source === 'file' ? '' : 'disabled'}> ${th('settings.directImport')}</label>
       <label class="rg-chk"><input type="checkbox" id="rg-waitlist" ${d.waitlist ? 'checked' : ''}> ${th('settings.waitlist')}</label>
+      <label class="rg-chk">${th('settings.proposalDays')} <input type="number" min="1" max="30" id="rg-proposal-days" value="${esc(d.proposalDays)}"></label>
       ${quotas}
       <div class="rg-row"><button type="button" class="rg-primary" id="rg-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button></div>
     </div>`;
@@ -712,9 +808,19 @@
     all('[data-act]', 'click', el => {
       const id = parseInt(el.dataset.id, 10);
       const act = el.dataset.act;
+      const row = unitRows().find(r => r.unit.id === id);
       if (act === 'validate' || act === 'promote' || act === 'reimport') validate([id]);
+      else if (act === 'propose' || act === 'offer') startProposal(row.unit, act === 'offer');
+      else if (act === 'text') { state.showText = state.showText === id ? null : id; render(); }
+      else if (act.startsWith('ans-')) answer(id, act.slice(4));
       else setState(act, [id]);
     });
+    all('[data-offer-first]', 'click', el => offerFirst(parseInt(el.dataset.offerFirst, 10)));
+    on('rg-prop-to', 'change', e => { state.proposing.to = parseInt(e.target.value, 10); });
+    on('rg-prop-until', 'change', e => { state.proposing.until = e.target.value; });
+    on('rg-prop-force', 'change', e => { state.proposing.force = e.target.checked; });
+    on('rg-prop-send', 'click', sendProposal);
+    on('rg-prop-cancel', 'click', () => { state.proposing = null; render(); });
     all('[data-del]', 'click', el => deleteRequest(parseInt(el.dataset.del, 10)));
     all('.rg-prio', 'change', el => {
       run(() => api('priority', { ids: [parseInt(el.dataset.id, 10)], priority: parseInt(el.value, 10) }), t('admin.saved'));
@@ -773,6 +879,7 @@
     all('.rg-source', 'change', el => { d.source = el.value; render(); });
     on('rg-direct', 'change', e => { d.directImport = e.target.checked; });
     on('rg-waitlist', 'change', e => { d.waitlist = e.target.checked; });
+    on('rg-proposal-days', 'input', e => { d.proposalDays = parseInt(e.target.value, 10) || 3; });
     all('.rg-quota', 'input', el => {
       const ses = el.dataset.ses, n = parseInt(el.value, 10);
       if (!d.quotas[ses]) d.quotas[ses] = {};

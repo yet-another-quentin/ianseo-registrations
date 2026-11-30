@@ -64,6 +64,15 @@ try {
 			rg_set_state($TourId, $in['ids'] ?? array(), RG_WAITING, array(RG_PENDING));
 			JsonOut(rg_context($TourId));
 
+		case 'propose':
+			// another session, or the freed place of the unit's own session; the email comes with Mailer (lot 6)
+			rg_propose($TourId, $in['id'] ?? 0, $in['to'] ?? 0, (string)($in['until'] ?? ''), !empty($in['force']));
+			JsonOut(rg_context($TourId));
+
+		case 'answer':
+			rg_answer($TourId, $in['id'] ?? 0, (string)($in['answer'] ?? ''));
+			JsonOut(rg_context($TourId));
+
 		case 'priority':
 			rg_set_priority($TourId, $in['ids'] ?? array(), intval($in['priority'] ?? 0));
 			JsonOut(rg_context($TourId));
