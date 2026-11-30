@@ -30,13 +30,15 @@
     draft: null,
     add: null,
     channel: ctx.channel || 'stable', update: null, updateMsg: '',
+    ts: { site: ctx.form.turnstileSite, secret: '', trustCf: ctx.form.trustCf },
+    formUrl: ctx.form.formUrl || '',
   };
 
   function freshDraft() {
     const s = ctx.settings;
     return JSON.parse(JSON.stringify({
       source: s.source, directImport: s.directImport, waitlist: s.waitlist, proposalDays: s.proposalDays,
-      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {},
+      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form,
     }));
   }
   function freshAdd() {
@@ -300,7 +302,7 @@
     const a = state.add;
     const face = addFace();
     const sessions = [...a.sessions];
-    const reason = s => (face ? face.sessions[s] : '');
+    const reason = s => (face && face.sessions[s] ? face.sessions[s].reason : '');
     return {
       code: a.offer.archer.code, division: a.division, face: a.face, sessions,
       wait: sessions.filter(s => reason(s) && a.onFull[s] === 'wait'),
@@ -647,10 +649,10 @@
       </select></label></div>`;
     }
     html += `<fieldset><legend>${th('add.sessions')}</legend>${ctx.sessions.filter(s => s.capacity > 0).map(s => {
-      const reason = face ? face.sessions[s.order] : 'full';
+      const avail = face && face.sessions[s.order] ? face.sessions[s.order] : { reason: 'full', free: 0 };
+      const reason = avail.reason;
       const checked = a.sessions.has(s.order);
-      const p = ctx.places[s.order];
-      let extra = reason ? `<span class="rg-warn-text">${th('reason.' + reason)}</span>` : `<span class="rg-muted">${th('add.free', { n: freeFor(p, d, face) })}</span>`;
+      let extra = reason ? `<span class="rg-warn-text">${th('reason.' + reason)}</span>` : `<span class="rg-muted">${th('add.free', { n: avail.free })}</span>`;
       if (reason && reason !== 'already' && checked) {
         const choice = a.onFull[s.order] || (ctx.settings.waitlist ? 'wait' : 'force');
         extra += ` <select class="rg-add-onfull" data-ses="${s.order}">
@@ -670,15 +672,6 @@
       <button type="button" id="rg-add-submit" ${a.sessions.size && !state.busy ? '' : 'disabled'}>${th('add.submit')}</button>
     </div>`;
     return html;
-  }
-
-  // Free places for the archer in a session: the smallest of the session, the bow type quota and the couple
-  function freeFor(p, d, face) {
-    if (!p) return 0;
-    let n = p.free;
-    if (d && p.divisions[d.id]) n = Math.min(n, p.divisions[d.id].free);
-    if (p.layout && face) n = Math.min(n, (p.couples[face.couple] || { free: 0 }).free);
-    return n;
   }
 
   // ----- places and targets -----
@@ -768,13 +761,65 @@
     return `<div class="rg-box">
       <h3>${th('settings.source')}</h3>
       ${['none', 'file', 'form'].map(s => `<label class="rg-chk"><input type="radio" name="rg-source" class="rg-source" value="${s}" ${d.source === s ? 'checked' : ''}>
-        ${th('settings.source.' + s)}${s !== 'none' ? ` <span class="rg-muted rg-small">${th('settings.sourceSoon')}</span>` : ''}</label>`).join('')}
+        ${th('settings.source.' + s)}</label>`).join('')}
       <div class="rg-muted rg-small">${th('settings.sourceHelp')}</div>
-      <label class="rg-chk"><input type="checkbox" id="rg-direct" ${d.directImport ? 'checked' : ''} ${d.source === 'file' ? '' : 'disabled'}> ${th('settings.directImport')}</label>
+      ${d.source === 'file' ? `<label class="rg-chk"><input type="checkbox" id="rg-direct" ${d.directImport ? 'checked' : ''}> ${th('settings.directImport')}</label>` : ''}
+      ${d.source === 'form' ? renderFormSettings() : ''}
       <label class="rg-chk"><input type="checkbox" id="rg-waitlist" ${d.waitlist ? 'checked' : ''}> ${th('settings.waitlist')}</label>
       <label class="rg-chk">${th('settings.proposalDays')} <input type="number" min="1" max="30" id="rg-proposal-days" value="${esc(d.proposalDays)}"></label>
       ${quotas}
       <div class="rg-row"><button type="button" class="rg-primary" id="rg-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button></div>
+    </div>
+    ${ctx.isAdmin ? renderFormUrl() + renderTurnstile() : ''}`;
+  }
+
+  // Online form: open, deadline, sessions and bow types offered, face choice, public link and its state
+  function renderFormSettings() {
+    const f = state.draft.form;
+    const st = ctx.form;
+    const saved = ctx.settings.source === 'form' && ctx.settings.form.open;
+    const problems = [];
+    if (!st.turnstile) problems.push(th('form.noTurnstile'));
+    if (!st.https) problems.push(th('form.noHttps'));
+    const isOpen = saved && !st.closed && !problems.length;
+    return `<fieldset><legend>${th('settings.source.form')}</legend>
+      <div class="rg-status ${isOpen ? 'rg-on' : ''}">${th(isOpen ? 'form.isOpen' : 'form.isClosed')}${saved && st.closed && st.closed !== 'closed' ? ' – ' + th('form.closed.' + st.closed) : ''}</div>
+      ${problems.map(p => `<div class="rg-alert rg-err">${p}</div>`).join('')}
+      <div class="rg-row">
+        <label class="rg-chk"><input type="checkbox" id="rg-form-open" ${f.open ? 'checked' : ''}> ${th('form.open')}</label>
+        <label>${th('form.deadline')} <input type="date" id="rg-form-deadline" value="${esc(f.deadline)}"></label>
+        <label class="rg-chk"><input type="checkbox" id="rg-form-face" ${f.allowFace ? 'checked' : ''}> ${th('form.allowFace')}</label>
+      </div>
+      <div class="rg-row"><span>${th('form.sessions')}</span>${ctx.sessions.filter(s => s.capacity > 0).map(s => `<label class="rg-chk">
+        <input type="checkbox" class="rg-form-ses" value="${s.order}" ${f.sessions.includes(s.order) ? 'checked' : ''}> ${esc(sessionLabel(s))}</label>`).join('')}</div>
+      <div class="rg-row"><span>${th('form.divisions')}</span>${ctx.divisions.map(v => `<label class="rg-chk">
+        <input type="checkbox" class="rg-form-div" value="${esc(v.id)}" ${f.divisions.includes(v.id) ? 'checked' : ''}> ${esc(v.id)}</label>`).join('')}</div>
+      <div class="rg-muted rg-small">${th('form.noneTicked')}</div>
+      <div class="rg-row"><span>${th('form.publicUrl')}</span>
+        ${st.publicUrl ? `<input type="text" id="rg-form-url-public" readonly value="${esc(st.publicUrl)}" style="flex:1;min-width:280px">
+        <button type="button" id="rg-form-copy">${th('form.copy')}</button>` : `<span class="rg-muted">${th('form.urlUnknown')}</span>`}</div>
+    </fieldset>`;
+  }
+
+  function renderFormUrl() {
+    return `<div class="rg-box"><h3>${th('formUrl.title')}</h3>
+      <div class="rg-muted rg-small">${th('formUrl.help')}</div>
+      <div class="rg-row">
+        <input type="text" id="rg-formurl" autocomplete="off" placeholder="https://inscription.example.org/" value="${esc(state.formUrl)}" style="width:24em">
+        <button type="button" id="rg-formurl-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button>
+      </div></div>`;
+  }
+
+  function renderTurnstile() {
+    const ts = state.ts;
+    return `<div class="rg-box"><h3>${th('turnstile.title')}</h3>
+      <div class="rg-muted rg-small">${th('turnstile.help')}</div>
+      <div class="rg-grid">
+        <label>${th('turnstile.site')}<input type="text" id="rg-ts-site" autocomplete="off" value="${esc(ts.site)}"></label>
+        <label>${th('turnstile.secret')}<input type="password" id="rg-ts-secret" autocomplete="new-password" value="${esc(ts.secret)}" placeholder="${ctx.form.turnstile ? esc(t('turnstile.secretKept')) : ''}"></label>
+      </div>
+      <label class="rg-chk"><input type="checkbox" id="rg-ts-cf" ${ts.trustCf ? 'checked' : ''}> ${th('turnstile.trustCf')}</label>
+      <div class="rg-row"><button type="button" id="rg-ts-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button></div>
     </div>`;
   }
 
@@ -886,6 +931,32 @@
       if (n > 0) d.quotas[ses][el.dataset.div] = n; else delete d.quotas[ses][el.dataset.div];
     });
     on('rg-save', 'click', saveSettings);
+    // online form
+    on('rg-form-open', 'change', e => { d.form.open = e.target.checked; });
+    on('rg-form-deadline', 'change', e => { d.form.deadline = e.target.value; });
+    on('rg-form-face', 'change', e => { d.form.allowFace = e.target.checked; });
+    const toggle = (list, v, on) => { const i = list.indexOf(v); if (on && i < 0) list.push(v); if (!on && i >= 0) list.splice(i, 1); };
+    all('.rg-form-ses', 'change', el => toggle(d.form.sessions, parseInt(el.value, 10), el.checked));
+    all('.rg-form-div', 'change', el => toggle(d.form.divisions, el.value, el.checked));
+    on('rg-form-copy', 'click', () => {
+      const url = $('rg-form-url-public');
+      (navigator.clipboard ? navigator.clipboard.writeText(url.value) : Promise.reject())
+        .then(() => { flash(t('form.copied')); render(); }, () => { url.select(); document.execCommand('copy'); });
+    });
+    on('rg-formurl', 'input', e => { state.formUrl = e.target.value; });
+    on('rg-formurl-save', 'click', () => run(async () => {
+      const res = await api('formUrl', { url: state.formUrl });
+      state.formUrl = res.form.formUrl || '';
+      return res;
+    }, t('admin.saved')));
+    on('rg-ts-site', 'input', e => { state.ts.site = e.target.value; });
+    on('rg-ts-secret', 'input', e => { state.ts.secret = e.target.value; });
+    on('rg-ts-cf', 'change', e => { state.ts.trustCf = e.target.checked; });
+    on('rg-ts-save', 'click', () => run(async () => {
+      const res = await api('turnstile', state.ts);
+      state.ts.secret = '';
+      return res;
+    }, t('admin.saved')));
 
     on('rg-channel', 'change', e => setChannel(e.target.value));
     on('rg-update-check', 'click', () => checkUpdate(true));

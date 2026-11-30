@@ -85,6 +85,25 @@ try {
 			rg_delete_request($TourId, $in['id'] ?? 0);
 			JsonOut(rg_context($TourId));
 
+		case 'turnstile':
+			rg_require_admin();
+			$keys = rg_turnstile_keys();
+			$site = trim((string)($in['site'] ?? ''));
+			$secret = trim((string)($in['secret'] ?? ''));
+			if ($site !== '' and !preg_match('/^[A-Za-z0-9_-]{10,100}$/', $site)) JsonOut(array('error' => rg_t('invalid')));
+			if ($secret !== '' and !preg_match('/^[A-Za-z0-9_-]{10,100}$/', $secret)) JsonOut(array('error' => rg_t('invalid')));
+			// an empty secret keeps the stored one (it is never sent back to the page), unless the keys are cleared
+			rg_param_set(0, 'turnstile', array('site' => $site, 'secret' => $site === '' ? '' : ($secret !== '' ? $secret : $keys['secret'])));
+			rg_param_set(0, 'trustCf', !empty($in['trustCf']));
+			JsonOut(rg_context($TourId));
+
+		case 'formUrl':
+			rg_require_admin();
+			$url = rg_valid_form_url($in['url'] ?? '');
+			if ($url === null) JsonOut(array('error' => rg_t('invalidUrl')));
+			rg_param_set(0, 'formUrl', $url);
+			JsonOut(rg_context($TourId));
+
 		case 'update-check':
 			rg_require_admin();
 			JsonOut(rg_update_check(!empty($in['force'])));

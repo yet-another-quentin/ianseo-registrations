@@ -1,4 +1,13 @@
 {
+ "form": {
+  "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/register.php?c=TEST26",
+  "closed": "",
+  "turnstile": true,
+  "https": true,
+  "turnstileSite": "",
+  "trustCf": false,
+  "formUrl": ""
+ },
  "lang": "en",
  "tour": {
   "code": "TEST26",
@@ -820,9 +829,10 @@
   }
  ],
  "settings": {
-  "source": "none",
+  "source": "form",
   "directImport": true,
   "waitlist": true,
+  "proposalDays": 3,
   "quotas": {
    "2": {
     "CO": 1
@@ -881,14 +891,24 @@
     "c2": 3,
     "c3": 2
    }
+  },
+  "form": {
+   "open": true,
+   "deadline": "",
+   "sessions": [
+    1,
+    2
+   ],
+   "divisions": [],
+   "allowFace": true
   }
  },
  "places": {
   "1": {
    "order": 1,
    "capacity": 8,
-   "used": 7,
-   "free": 1,
+   "used": 8,
+   "free": 0,
    "divisions": {},
    "layout": true,
    "targets": 2,
@@ -901,7 +921,7 @@
     },
     "18 m|tri-40": {
      "capacity": 2,
-     "used": 3,
+     "used": 4,
      "free": 0
     }
    },
@@ -910,13 +930,13 @@
   "2": {
    "order": 2,
    "capacity": 40,
-   "used": 2,
-   "free": 38,
+   "used": 5,
+   "free": 35,
    "divisions": {
     "CO": {
      "quota": 1,
-     "used": 0,
-     "free": 1
+     "used": 1,
+     "free": 0
     }
    },
    "layout": true,
@@ -927,8 +947,8 @@
    "couples": {
     "18 m|full-40": {
      "capacity": 26,
-     "used": 1,
-     "free": 25
+     "used": 2,
+     "free": 24
     },
     "18 m|full-60": {
      "capacity": 4,
@@ -937,8 +957,8 @@
     },
     "18 m|tri-40": {
      "capacity": 6,
-     "used": 1,
-     "free": 5
+     "used": 3,
+     "free": 3
     }
    },
    "outside": {}
@@ -994,7 +1014,8 @@
      "imported": "2026-11-28T19:54:35+00:00",
      "decided": null,
      "ianseo": "missing",
-     "rank": null
+     "rank": null,
+     "expired": false
     },
     {
      "id": 2,
@@ -1009,7 +1030,8 @@
      "imported": null,
      "decided": null,
      "ianseo": "",
-     "rank": null
+     "rank": null,
+     "expired": false
     }
    ],
    "elsewhere": [],
@@ -1051,7 +1073,8 @@
      "imported": "2026-11-28T19:54:04+00:00",
      "decided": "2026-11-28T19:54:35+00:00",
      "ianseo": "toDelete",
-     "rank": null
+     "rank": null,
+     "expired": false
     }
    ],
    "elsewhere": [],
@@ -1095,12 +1118,233 @@
      "imported": "2026-11-28T19:54:04+00:00",
      "decided": "2026-11-28T19:54:35+00:00",
      "ianseo": "",
-     "rank": null
+     "rank": null,
+     "expired": false
     }
    ],
    "elsewhere": [
     2
    ],
+   "toDelete": [],
+   "couple": "18 m|tri-40",
+   "faceName": "Trispot Classique 6-10 40cm"
+  },
+  {
+   "id": 5,
+   "source": "manual",
+   "key": "9bbf7eb6a48653dd",
+   "code": "0900003C",
+   "lastName": "ROUX",
+   "firstName": "Marc",
+   "sex": 0,
+   "dob": "1970-05-05",
+   "club": "CLUB Z",
+   "division": "CL",
+   "class": "S2H",
+   "face": 0,
+   "email": "",
+   "lang": "en",
+   "comment": "",
+   "note": "",
+   "registered": "2026-11-28T20:49:42+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "units": [
+    {
+     "id": 6,
+     "session": 1,
+     "state": 3,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": "2026-11-28T20:49:42+00:00",
+     "ianseo": "",
+     "rank": 1,
+     "expired": false
+    },
+    {
+     "id": 8,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 1,
+     "forced": false,
+     "waited": true,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 6,
+   "source": "manual",
+   "key": "fde1901fdb83362a",
+   "code": "0900009J",
+   "lastName": "THOMAS",
+   "firstName": "Lucas",
+   "sex": 0,
+   "dob": "1999-07-07",
+   "club": "CLUB Z",
+   "division": "CL",
+   "class": "S1H",
+   "face": 0,
+   "email": "",
+   "lang": "en",
+   "comment": "",
+   "note": "",
+   "registered": "2026-11-28T20:49:42+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "units": [
+    {
+     "id": 7,
+     "session": 1,
+     "state": 5,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": true,
+     "imported": null,
+     "decided": "2026-11-28T20:49:42+00:00",
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
+  },
+  {
+   "id": 7,
+   "source": "form",
+   "key": "93bfcc8ef04b5c46",
+   "code": "0900008H",
+   "lastName": "BERNARD",
+   "firstName": "Chloé",
+   "sex": 1,
+   "dob": "1995-06-06",
+   "club": "ARC CESTAS",
+   "division": "CO",
+   "class": "S1F",
+   "face": 0,
+   "email": "chloe@club.fr",
+   "lang": "fr",
+   "comment": "Merci",
+   "note": "",
+   "registered": "2026-11-28T20:55:26+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "units": [
+    {
+     "id": 9,
+     "session": 1,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    },
+    {
+     "id": 10,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|tri-40",
+   "faceName": ""
+  },
+  {
+   "id": 8,
+   "source": "form",
+   "key": "ae53508d85d50397",
+   "code": "0900009J",
+   "lastName": "THOMAS",
+   "firstName": "Lucas",
+   "sex": 0,
+   "dob": "1999-07-07",
+   "club": "CLUB Z",
+   "division": "CL",
+   "class": "S1H",
+   "face": 6,
+   "email": "lucas@club.fr",
+   "lang": "en",
+   "comment": "",
+   "note": "",
+   "registered": "2026-11-28T20:55:39+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "units": [
+    {
+     "id": 11,
+     "session": 1,
+     "state": 3,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": true,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": 2,
+     "expired": false
+    },
+    {
+     "id": 12,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
    "toDelete": [],
    "couple": "18 m|tri-40",
    "faceName": "Trispot Classique 6-10 40cm"

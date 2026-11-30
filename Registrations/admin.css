@@ -41,6 +41,8 @@
 #rg-admin .rg-actions { white-space: nowrap; }
 #rg-admin .rg-actions button { margin: 1px 0; }
 #rg-admin .rg-sub td { background: #fbfaf6; }
+#rg-admin .rg-status { display: inline-block; padding: 3px 10px; margin: 4px 0; border-radius: 999px; background: #f3e0de; color: #b3261e; font-weight: 600; }
+#rg-admin .rg-status.rg-on { background: #e1efe6; color: #2f6f4f; }
 #rg-admin .rg-text { font: inherit; width: 100%; max-width: 640px; padding: 6px; border: 1px solid #c9c6be; border-radius: 4px; }
 #rg-admin .rg-comment { margin-top: 2px; font-style: italic; color: #555; max-width: 260px; white-space: pre-wrap; }
 #rg-admin .rg-warn-text { color: #9a6700; }

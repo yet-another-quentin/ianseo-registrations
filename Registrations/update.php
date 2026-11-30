@@ -14,15 +14,21 @@ function rg_channel() {
 	return rg_param_get(0, 'channel', 'stable') === 'latest' ? 'latest' : 'stable';
 }
 
-function rg_http($url, $accept = '*/*', $timeout = 60) {
+// GET, or POST of a form ($post) without following redirects. Returns [HTTP code, body, error].
+function rg_http($url, $accept = '*/*', $timeout = 60, $post = null) {
 	$ua = 'IANSEO-' . RG_MODULE;
 	if (function_exists('curl_init')) {
 		$ch = curl_init($url);
-		curl_setopt_array($ch, array(
-			CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5,
+		$opts = array(
+			CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => $post === null, CURLOPT_MAXREDIRS => 5,
 			CURLOPT_CONNECTTIMEOUT => min(10, $timeout), CURLOPT_TIMEOUT => $timeout,
 			CURLOPT_HTTPHEADER => array('User-Agent: ' . $ua, 'Accept: ' . $accept),
-		));
+		);
+		if ($post !== null) {
+			$opts[CURLOPT_POST] = true;
+			$opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+		}
+		curl_setopt_array($ch, $opts);
 		$body = curl_exec($ch);
 		$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		$err = curl_error($ch);
@@ -30,7 +36,12 @@ function rg_http($url, $accept = '*/*', $timeout = 60) {
 		if ($body === false) return array(0, '', $err ?: rg_t('connection'));
 		return array($code, $body, $code >= 400 ? "HTTP $code" : '');
 	}
-	$http = array('header' => "User-Agent: $ua\r\nAccept: $accept\r\n", 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 1);
+	$http = array('header' => "User-Agent: $ua\r\nAccept: $accept\r\n", 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => $post === null ? 1 : 0);
+	if ($post !== null) {
+		$http['method'] = 'POST';
+		$http['header'] .= "Content-Type: application/x-www-form-urlencoded\r\n";
+		$http['content'] = http_build_query($post);
+	}
 	$body = @file_get_contents($url, false, stream_context_create(array('http' => $http)));
 	if ($body === false) return array(0, '', rg_t('connectionFopen'));
 	$code = 0;

@@ -34,7 +34,21 @@ test('keys built at runtime exist', () => {
   for (const k of ['high', 'normal', 'low']) keys.push('priority.' + k);
   for (const k of ['wait', 'force']) keys.push('add.onFull.' + k);
   for (const k of ['stable', 'latest']) keys.push('update.channel.' + k);
+  for (const k of ['deadline', 'over']) keys.push('form.closed.' + k);
   assert.deepEqual(keys.filter(k => !(k in I.DICTS.en)), []);
+});
+
+test('public form: same keys in French and English, every key used exists', () => {
+  const F = require('../Registrations/public/i18n.js');
+  assert.deepEqual(Object.keys(F.DICTS.fr).sort(), Object.keys(F.DICTS.en).sort());
+  const js = fs.readFileSync(path.join(__dirname, '../Registrations/public/register.js'), 'utf8');
+  const used = [...js.matchAll(/\bt\('([a-z]+\.[\w.]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
+  assert.deepEqual(used.filter(k => !(k in F.DICTS.en)), []);
+  // reasons of rg_unavailable() and states of register.php, built at runtime
+  const runtime = ['full', 'quota', 'couple', 'noCouple', 'already'].map(r => 'session.' + r)
+    .concat(['closed', 'deadline', 'over', 'unavailable'].map(s => 'state.' + s))
+    .concat(['closed', 'deadline', 'over', 'unavailable', 'rate', 'busy', 'server', 'expired'].map(e => 'err.' + e));
+  assert.deepEqual(runtime.filter(k => !(k in F.DICTS.en)), []);
 });
 
 test('server messages: same keys in French and English', () => {

@@ -12,7 +12,7 @@ require_once(__DIR__ . '/core.php');
 require_once(__DIR__ . '/update.php');
 
 const RG_MODULE = 'Registrations';
-const RG_SCHEMA = 1;
+const RG_SCHEMA = 2;
 
 // URL of a module asset with a cache buster: version + file time (the version stays 0.0.0-dev in development).
 function rg_asset($file) {
@@ -36,6 +36,7 @@ function rg_t($key, $params = array()) {
 			'adminOnly' => 'Administrator only',
 			'unknownAction' => 'Unknown action',
 			'invalid' => 'Invalid data',
+			'invalidUrl' => 'Invalid address: https://… without ? or #',
 			'busy' => 'Another operation is in progress, try again',
 			'licenseInvalid' => 'Invalid license number',
 			'licenseUnknown' => 'License not found in the license database',
@@ -78,6 +79,7 @@ function rg_t($key, $params = array()) {
 			'adminOnly' => 'Réservé à l\'administrateur',
 			'unknownAction' => 'Action inconnue',
 			'invalid' => 'Données invalides',
+			'invalidUrl' => 'Adresse invalide : https://… sans ? ni #',
 			'busy' => 'Une autre opération est en cours, réessayer',
 			'licenseInvalid' => 'Numéro de licence invalide',
 			'licenseUnknown' => 'Licence absente de la base des licences',
@@ -171,6 +173,7 @@ function rg_clean_settings($s, $ref) {
 		'quotas' => rg_clean_quotas($s['quotas'] ?? array(), $orders, array_column($ref['divisions'], 'id')),
 		'configs' => $configs,
 		'layout' => rg_clean_layout($s['layout'] ?? array(), $orders, array_column($configs, 'id')),
+		'form' => rg_clean_form($s['form'] ?? array(), $ref),
 	);
 }
 
@@ -190,7 +193,21 @@ function rg_ensure_schema() {
 	static $done = false;
 	if ($done) return;
 	$done = true;
-	if (intval(rg_param_get(0, 'schema', 0)) >= RG_SCHEMA) return;
+	$version = intval(rg_param_get(0, 'schema', 0));
+	if ($version >= RG_SCHEMA) return;
+	// v2: attempts of the public form (rate limiting)
+	safe_w_sql("CREATE TABLE IF NOT EXISTS `RegAttempts` (
+		`RaId` int unsigned NOT NULL AUTO_INCREMENT,
+		`RaTournament` int unsigned NOT NULL,
+		`RaIp` varchar(45) NOT NULL,
+		`RaKey` varchar(64) NOT NULL DEFAULT '',
+		`RaType` varchar(10) NOT NULL,
+		`RaOk` tinyint NOT NULL DEFAULT 0,
+		`RaTime` datetime NOT NULL,
+		PRIMARY KEY (`RaId`),
+		KEY `RaIp` (`RaType`, `RaIp`, `RaTime`),
+		KEY `RaKey` (`RaType`, `RaKey`, `RaTime`)
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 	// one row per archer and competition
 	safe_w_sql("CREATE TABLE IF NOT EXISTS `RegRequests` (
 		`RqId` int unsigned NOT NULL AUTO_INCREMENT,
@@ -251,6 +268,7 @@ function rg_ensure_schema() {
 function rg_purge_orphans() {
 	safe_w_sql("delete from RegUnits where UnTournament not in (select ToId from Tournament)");
 	safe_w_sql("delete from RegRequests where RqTournament not in (select ToId from Tournament)");
+	safe_w_sql("delete from RegAttempts where RaTime < " . StrSafe_DB(date('Y-m-d H:i:s', time() - 86400)));
 	safe_w_sql("delete from ModulesParameters where MpModule=" . StrSafe_DB(RG_MODULE)
 		. " and MpTournament>0 and MpTournament not in (select ToId from Tournament)");
 }
@@ -615,7 +633,8 @@ function rg_outside_counts($entries, $requests) {
 /**
  * Everything the form of the manual addition (and, later, the public form) offers to an identified archer:
  * divisions (para ones only to classified archers) with the archer's class, the faces of the category, and for each
- * face the availability of each session ('' or a reason of rg_unavailable(), 'already' when the archer is in it).
+ * face the availability of each session: [order => {reason, free}], reason '' or one of rg_unavailable(), 'already'
+ * when the archer is in it; free = the places left for this bow type and face (session, quota and couple).
  */
 function rg_archer_offer($TourId, $archer, $sessionsOffered = null, $divisionsOffered = null) {
 	$ref = rg_reference($TourId);
@@ -637,7 +656,11 @@ function rg_archer_offer($TourId, $archer, $sessionsOffered = null, $divisionsOf
 			$avail = array();
 			foreach ($ref['sessions'] as $s) {
 				if ($sessionsOffered !== null and !in_array($s['order'], $sessionsOffered, true)) continue;
-				$avail[$s['order']] = in_array($s['order'], $taken, true) ? 'already' : rg_unavailable($places[$s['order']] ?? null, $d['id'], $couple);
+				$p = $places[$s['order']] ?? null;
+				$free = $p ? $p['free'] : 0;
+				if ($p and isset($p['divisions'][$d['id']])) $free = min($free, $p['divisions'][$d['id']]['free']);
+				if ($p and $p['layout']) $free = min($free, $p['couples'][$couple]['free'] ?? 0);
+				$avail[$s['order']] = array('reason' => in_array($s['order'], $taken, true) ? 'already' : rg_unavailable($p, $d['id'], $couple), 'free' => $free);
 			}
 			$faces[] = array('id' => $faceId, 'name' => $f['name'], 'key' => $f['key'], 'couple' => $couple, 'sessions' => $avail ?: new stdClass());
 		}
@@ -940,7 +963,19 @@ function rg_context($TourId) {
 	$couples = array();
 	foreach ($ref['couples'] as $key => $c) $couples[] = array('key' => $key, 'used' => isset($used[$key])) + $c;
 	$version = rg_version_info();
+	$isAdmin = hasFullACL(AclRoot, '', AclReadWrite);
+	rg_base_url(true);
+	$keys = rg_turnstile_keys();
 	return array(
+		'form' => array(
+			'publicUrl' => rg_public_url($tour->ToCode),
+			'closed' => rg_form_closed($tour, $settings),
+			'turnstile' => $keys['site'] !== '' and $keys['secret'] !== '',
+			'https' => rg_is_https() || rg_is_local(),
+			'turnstileSite' => $isAdmin ? $keys['site'] : '',
+			'trustCf' => (bool)rg_param_get(0, 'trustCf', false),
+			'formUrl' => $isAdmin ? (string)rg_param_get(0, 'formUrl', '') : '',
+		),
 		'lang' => rg_lang(),
 		'tour' => array('code' => $tour->ToCode, 'name' => $tour->ToName, 'ioc' => $tour->ToIocCode, 'from' => $tour->ToWhenFrom, 'to' => $tour->ToWhenTo),
 		'sessions' => $ref['sessions'],
@@ -953,7 +988,7 @@ function rg_context($TourId) {
 		'outside' => rg_outside_counts($entries, $requests) ?: new stdClass(),
 		'requests' => rg_requests_view($ref, $requests, $entries),
 		'lookupCount' => intval($lookup->n),
-		'isAdmin' => hasFullACL(AclRoot, '', AclReadWrite),
+		'isAdmin' => $isAdmin,
 		'channel' => rg_channel(),
 		'version' => $version['version'],
 		'listLoadUrl' => $CFG->ROOT_DIR . 'Partecipants/ListLoad.php',
@@ -962,3 +997,6 @@ function rg_context($TourId) {
 		'sessionsUrl' => $CFG->ROOT_DIR . 'Tournament/ManSessions_kiss.php',
 	);
 }
+
+// The online form source (settings, protections) is part of every page: rg_clean_settings() uses rg_clean_form().
+require_once(__DIR__ . '/form.php');

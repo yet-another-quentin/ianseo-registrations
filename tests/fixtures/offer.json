@@ -1,13 +1,13 @@
 {
  "archer": {
-  "code": "0900008H",
-  "lastName": "BERNARD",
-  "firstName": "Chloé",
-  "sex": 1,
+  "code": "0900007G",
+  "lastName": "DURAND",
+  "firstName": "Paul",
+  "sex": 0,
   "para": false,
-  "dob": "1995-06-06",
-  "club": "ARC CESTAS",
-  "division": "CO",
+  "dob": "1960-01-01",
+  "club": "CLUB D",
+  "division": "BB",
   "status": 0,
   "statusLabel": "Can Shoot",
   "valid": true
@@ -18,8 +18,8 @@
    "name": "Arc Classique",
    "para": false,
    "class": {
-    "id": "S1F",
-    "name": "Senior 1 Femme"
+    "id": "S3H",
+    "name": "Senior 3 Homme"
    },
    "faces": [
     {
@@ -28,9 +28,18 @@
      "key": "full-40",
      "couple": "18 m|full-40",
      "sessions": {
-      "1": "",
-      "2": "",
-      "3": ""
+      "1": {
+       "reason": "full",
+       "free": 0
+      },
+      "2": {
+       "reason": "",
+       "free": 35
+      },
+      "3": {
+       "reason": "",
+       "free": 40
+      }
      }
     },
     {
@@ -39,9 +48,18 @@
      "key": "tri-40",
      "couple": "18 m|tri-40",
      "sessions": {
-      "1": "couple",
-      "2": "",
-      "3": ""
+      "1": {
+       "reason": "full",
+       "free": 0
+      },
+      "2": {
+       "reason": "",
+       "free": 35
+      },
+      "3": {
+       "reason": "",
+       "free": 40
+      }
      }
     }
    ]
@@ -51,8 +69,8 @@
    "name": "Arc à Poulies",
    "para": false,
    "class": {
-    "id": "S1F",
-    "name": "Senior 1 Femme"
+    "id": "S3H",
+    "name": "Senior 3 Homme"
    },
    "faces": [
     {
@@ -61,9 +79,18 @@
      "key": "tri-40",
      "couple": "18 m|tri-40",
      "sessions": {
-      "1": "couple",
-      "2": "",
-      "3": ""
+      "1": {
+       "reason": "full",
+       "free": 0
+      },
+      "2": {
+       "reason": "",
+       "free": 35
+      },
+      "3": {
+       "reason": "",
+       "free": 40
+      }
      }
     }
    ]
@@ -73,8 +100,8 @@
    "name": "Arc Nu",
    "para": false,
    "class": {
-    "id": "S1F",
-    "name": "Senior 1 Femme"
+    "id": "S3H",
+    "name": "Senior 3 Homme"
    },
    "faces": [
     {
@@ -83,9 +110,18 @@
      "key": "full-40",
      "couple": "18 m|full-40",
      "sessions": {
-      "1": "",
-      "2": "",
-      "3": ""
+      "1": {
+       "reason": "full",
+       "free": 0
+      },
+      "2": {
+       "reason": "",
+       "free": 35
+      },
+      "3": {
+       "reason": "",
+       "free": 40
+      }
      }
     },
     {
@@ -94,9 +130,18 @@
      "key": "tri-40",
      "couple": "18 m|tri-40",
      "sessions": {
-      "1": "couple",
-      "2": "",
-      "3": ""
+      "1": {
+       "reason": "full",
+       "free": 0
+      },
+      "2": {
+       "reason": "",
+       "free": 35
+      },
+      "3": {
+       "reason": "",
+       "free": 40
+      }
      }
     }
    ]
