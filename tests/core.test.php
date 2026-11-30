@@ -260,5 +260,10 @@ check('date range, months', rg_img_range('2026-11-30', '2026-12-01', 'fr'), 'du 
 check('session start', rg_img_start('2027-01-16 10:00:00', 'fr'), 'Samedi 16 janvier · 10:00');
 check('wrap', rg_img_wrap('un deux trois quatre', 9, 'mb_strlen', 2), array('un deux', 'trois…'));
 
+// ---------- versions ----------
+require_once(__DIR__ . '/../Registrations/update.php');
+check('test builds', array(rg_is_test_version('1.2.4-latest.202611301200.abc1234'), rg_is_test_version('0.0.0-dev'),
+	rg_is_test_version('1.2.3'), rg_is_test_version('')), array(true, true, false, false));
+
 echo $failed ? "\n$failed of $count checks failed\n" : "$count checks passed\n";
 exit($failed ? 1 : 0);

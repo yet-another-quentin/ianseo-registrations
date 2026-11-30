@@ -450,7 +450,9 @@
         ${state.updateMsg ? `<span>${esc(state.updateMsg)}</span>` : ''}
       </span>`;
     }
-    return `<div class="rg-head"><h2>${th('admin.title')}</h2><span class="rg-muted">v${esc(ctx.version)}</span>${upd}</div>`;
+    // a test build (latest channel, or the sources in development) is marked, as in the menu
+    const test = ctx.testBuild ? ` <span title="${esc(t('update.testBuild'))}">🧪</span>` : '';
+    return `<div class="rg-head"><h2>${th('admin.title')}</h2><span class="rg-muted">v${esc(ctx.version)}${test}</span>${upd}</div>`;
   }
 
   function renderAlerts() {

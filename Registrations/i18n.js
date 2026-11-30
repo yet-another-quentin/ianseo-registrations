@@ -315,6 +315,7 @@
     'update.channel': 'Update channel',
     'update.channel.stable': 'stable',
     'update.channel.latest': 'latest (tests)',
+    'update.testBuild': 'Test version (latest channel): not for competitions',
 
     'face.full': '{w} cm',
     'face.tri': 'triple spot {w} cm',
@@ -630,6 +631,7 @@
     'update.channel': 'Canal de mise à jour',
     'update.channel.stable': 'stable',
     'update.channel.latest': 'latest (tests)',
+    'update.testBuild': 'Version de test (canal latest) : à éviter en compétition',
 
     'face.full': '{w} cm',
     'face.tri': 'trispot {w} cm',

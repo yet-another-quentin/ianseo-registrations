@@ -4,5 +4,5 @@
 if (!empty($on) and isset($ret['PART'], $acl) and subFeatureAcl($acl, AclParticipants, 'pAdvancedEntries') == AclReadWrite) {
 	require_once(__DIR__ . '/lib.php');
 	$ret['PART'][] = MENU_DIVIDER;
-	$ret['PART'][] = rg_t('menu') . '|' . $CFG->ROOT_DIR . 'Modules/Custom/' . RG_MODULE . '/index.php';
+	$ret['PART'][] = rg_menu_label() . '|' . $CFG->ROOT_DIR . 'Modules/Custom/' . RG_MODULE . '/index.php';
 }

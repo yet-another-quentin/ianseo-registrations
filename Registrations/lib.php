@@ -1045,6 +1045,7 @@ function rg_context($TourId) {
 		'isAdmin' => $isAdmin,
 		'channel' => rg_channel(),
 		'version' => $version['version'],
+		'testBuild' => rg_is_test_version($version['version']),
 		'listLoadUrl' => $CFG->ROOT_DIR . 'Partecipants/ListLoad.php',
 		'syncUrl' => $CFG->ROOT_DIR . 'Partecipants/LookupTableLoad.php',
 		'distancesUrl' => $CFG->ROOT_DIR . 'Tournament/ManDistances.php',

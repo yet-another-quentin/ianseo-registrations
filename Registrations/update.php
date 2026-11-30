@@ -10,6 +10,19 @@ function rg_version_info() {
 	return is_array($v) ? $v : array('version' => '0.0.0', 'repo' => '', 'asset' => RG_MODULE . '.zip');
 }
 
+/**
+ * A test build: a build of main from the latest channel ("X.Y.Z-latest.STAMP.SHA") or the sources in development
+ * ("0.0.0-dev"), i.e. any version with a suffix. Stable releases are plain "X.Y.Z".
+ */
+function rg_is_test_version($version) {
+	return (bool)preg_match('/^\d+\.\d+\.\d+-/', (string)$version);
+}
+
+// Label of the menu entry: a test build is marked, so that nobody runs a competition with it unawares.
+function rg_menu_label() {
+	return rg_t('menu') . (rg_is_test_version(rg_version_info()['version']) ? ' 🧪' : '');
+}
+
 function rg_channel() {
 	return rg_param_get(0, 'channel', 'stable') === 'latest' ? 'latest' : 'stable';
 }
