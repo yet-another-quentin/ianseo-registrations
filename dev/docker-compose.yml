@@ -1,0 +1,26 @@
+# Test environment: IANSEO_DIR = a COPY of the IANSEO sources (it gets Common/config.inc.php).
+# MODULE_DIR (optional): another copy of the module, e.g. to test self-update without overwriting the sources.
+# MAILER_DIR (optional): the Mailer module (e.g. ../../ianseo-mailer/Mailer); its emails are caught by Mailpit
+#   (SMTP mailpit:1025, no security), readable on http://localhost:8027/.
+#   IANSEO_DIR=/path/to/ianseo-copy docker compose up -d --build && IANSEO_DIR=/path/to/ianseo-copy ./seed.sh  →  http://localhost:8092/
+name: registrations-dev
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: ianseo
+      MARIADB_USER: ianseo
+      MARIADB_PASSWORD: ianseo
+    command: --sql-mode=""
+  web:
+    build: .
+    depends_on: [db]
+    ports: ["8092:80"]
+    volumes:
+      - ${IANSEO_DIR:?copy of the IANSEO sources}:/var/www/html
+      - ${MODULE_DIR:-../Registrations}:/var/www/html/Modules/Custom/Registrations
+      - ${MAILER_DIR:-./no-mailer}:/var/www/html/Modules/Custom/Mailer
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8027:8025"]

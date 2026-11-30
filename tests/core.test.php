@@ -1,0 +1,171 @@
+<?php
+// Pure logic of Registrations/core.php (no IANSEO, no database): php tests/core.test.php
+require_once(__DIR__ . '/../Registrations/core.php');
+
+$failed = 0;
+$count = 0;
+function check($name, $got, $want) {
+	global $failed, $count;
+	$count++;
+	if ($got !== $want) {
+		$failed++;
+		echo "FAIL $name\n  got:  " . json_encode($got, JSON_UNESCAPED_UNICODE) . "\n  want: " . json_encode($want, JSON_UNESCAPED_UNICODE) . "\n";
+	}
+}
+
+// ---------- licenses ----------
+check('license normalised', rg_norm_license(' 012 345-6.a '), '0123456A');
+check('license valid 7 digits', rg_valid_license('0123456A'), true);
+check('license valid 6 digits', rg_valid_license('123456A'), true);
+check('license invalid', rg_valid_license('12345A'), false);
+check('variants of a 6-digit license', rg_license_variants('123456a'), array('0123456A', '123456A'));
+check('variants of a 7-digit license with 0', rg_license_variants('0123456A'), array('0123456A', '123456A'));
+check('variants of another license', rg_license_variants('1234567A'), array('1234567A'));
+check('same key for both forms', rg_license_key('123456A'), rg_license_key('0123456A'));
+check('email without +', rg_valid_email('a.b@club.fr'), true);
+check('email with + refused (ListLoad)', rg_valid_email('a+b@club.fr'), false);
+check('line value', rg_line_value("a\tb;c\n"), 'a b c');
+
+// ---------- categories ----------
+check('like %', rg_like('CLS1H', 'CL%'), true);
+check('like _', rg_like('COU18F', 'CO___F'), true);
+check('like no match', rg_like('BBS1H', 'CL%'), false);
+check('like is case-insensitive', rg_like('cls1h', 'CL%'), true);
+check('regexp', rg_regexp('CLU11H', '^CLU1[13]'), true);
+check('regexp invalid matches nothing', rg_regexp('CL', '(('), false);
+check('distance label from names', rg_distance_label(array('18m-1', '18m-2')), '18 m');
+check('distance label two distances', rg_distance_label(array('50m-1', '30m-2')), '50 m / 30 m');
+check('distance label from metres', rg_distance_label(array('dist-1'), array(70)), '70 m');
+$groups = rg_distance_groups(array(
+	array('pattern' => 'CLU11%', 'names' => array('15m-1', '15m-2')),
+	array('pattern' => '%', 'names' => array('18m-1', '18m-2')),
+));
+check('distance: first match wins', rg_distance_for('CL', 'U11H', $groups), '15 m');
+check('distance: fallback', rg_distance_for('CO', 'S1H', $groups), '18 m');
+
+// ---------- faces ----------
+check('face key: recurve and compound 40 cm are the same paper', rg_face_key(1, 40), rg_face_key(3, 40));
+check('face key: triple spots', rg_face_key(2, 40), 'tri-40');
+check('face key: CO triple spot', rg_face_key(4, 40), 'tri-40');
+check('face key: other target', rg_face_key(27, 45), 't27-45');
+$faces = array(
+	array('id' => 1, 'name' => '40 cm', 'classes' => 'CL%', 'regexp' => '', 'isDefault' => true, 'key' => 'full-40'),
+	array('id' => 2, 'name' => 'Trispot', 'classes' => 'CL%', 'regexp' => '', 'isDefault' => false, 'key' => 'tri-40'),
+	array('id' => 3, 'name' => 'Trispot CO', 'classes' => 'CO%', 'regexp' => '', 'isDefault' => true, 'key' => 'tri-40'),
+	array('id' => 4, 'name' => '60 cm', 'classes' => '', 'regexp' => '^CLU1[13]', 'isDefault' => true, 'key' => 'full-60'),
+);
+check('faces of a senior recurve: default first', array_column(rg_faces_for($faces, 'CL', 'S1H'), 'id'), array(1, 2));
+check('faces of a young recurve: regexp default first, one default only',
+	array_column(rg_faces_for($faces, 'CL', 'U11H'), 'id'), array(4, 2));
+check('faces of a compound', array_column(rg_faces_for($faces, 'CO', 'S1H'), 'id'), array(3));
+check('face index: matching faces ordered by TfId', rg_face_index($faces, 'CL', 'U11H', 4), 2);
+check('face index of the trispot', rg_face_index($faces, 'CL', 'S1H', 2), 1);
+check('face index unknown', rg_face_index($faces, 'CO', 'S1H', 2), null);
+check('couple', rg_couple('18 m', 'tri-40'), '18 m|tri-40');
+check('couple without distance', rg_couple(null, 'tri-40'), null);
+
+// ---------- settings ----------
+$configs = rg_clean_configs(array(
+	array('id' => 'c1', 'name' => '18 m · 40 cm', 'distance' => '18 m', 'slots' => array(array('face' => 'full-40', 'archers' => 2), array('face' => 'full-40', 'archers' => 2))),
+	array('id' => 'c2', 'name' => '<b>Mixte</b>', 'distance' => '18 m', 'slots' => array(array('face' => 'tri-40', 'archers' => 2), array('face' => 'full-40', 'archers' => 2))),
+	array('id' => 'c1', 'name' => 'duplicate', 'distance' => '18 m', 'slots' => array(array('face' => 'full-40', 'archers' => 4))),
+	array('id' => 'c3', 'name' => 'unknown distance', 'distance' => '90 m', 'slots' => array(array('face' => 'full-40', 'archers' => 4))),
+	array('id' => 'c4', 'name' => 'unknown face', 'distance' => '18 m', 'slots' => array(array('face' => 'x-1', 'archers' => 4))),
+	array('id' => 'c5', 'name' => '60', 'distance' => '18 m', 'slots' => array(array('face' => 'full-60', 'archers' => 2), array('face' => 'full-60', 'archers' => 0))),
+), array('18 m'), array('full-40', 'tri-40', 'full-60'));
+check('configs cleaned', array_column($configs, 'id'), array('c1', 'c2', 'c5'));
+check('config name without tags', $configs[1]['name'], 'Mixte');
+check('config slot with 0 archers dropped', count($configs[2]['slots']), 1);
+check('layout cleaned', rg_clean_layout(array('1' => array('c1' => '3', 'c2' => 1, 'zz' => 4), '9' => array('c1' => 2), '2' => array('c1' => 0)), array(1, 2), array('c1', 'c2')),
+	array(1 => array('c1' => 3, 'c2' => 1)));
+check('quotas cleaned', rg_clean_quotas(array('1' => array('CO' => '8', 'XX' => 3, 'CL' => 0)), array(1), array('CO', 'CL')), array(1 => array('CO' => 8)));
+
+// ---------- places ----------
+$sessions = array(
+	array('order' => 1, 'capacity' => 16, 'perTarget' => 4, 'targets' => 4),
+	array('order' => 2, 'capacity' => 8, 'perTarget' => 4, 'targets' => 2),
+);
+$occ = array(
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-40', 'n' => 5),
+	array('session' => 1, 'division' => 'CO', 'couple' => '18 m|tri-40', 'n' => 2),
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-60', 'n' => 1),
+	array('session' => 2, 'division' => 'CO', 'couple' => '18 m|tri-40', 'n' => 8),
+	array('session' => 9, 'division' => 'CO', 'couple' => null, 'n' => 3),
+);
+$p = rg_places($sessions, $occ, array(
+	'quotas' => array(1 => array('CO' => 2)),
+	'configs' => $configs,
+	'layout' => array(1 => array('c1' => 2, 'c2' => 2)),
+));
+check('session free', $p[1]['free'], 8);
+check('full session', $p[2]['free'], 0);
+check('quota', $p[1]['divisions']['CO'], array('quota' => 2, 'used' => 2, 'free' => 0));
+check('layout planned targets', $p[1]['targets'], 4);
+check('couple 40 cm: 2 × 4 + 2 × 2 slots', $p[1]['couples']['18 m|full-40'], array('capacity' => 12, 'used' => 5, 'free' => 7));
+check('couple triple spot: mixed targets', $p[1]['couples']['18 m|tri-40'], array('capacity' => 4, 'used' => 2, 'free' => 2));
+check('archer outside the layout', $p[1]['outside'], array('18 m|full-60' => 1));
+check('no layout in session 2', $p[2]['layout'], false);
+check('no mismatch', $p[1]['mismatch'], array());
+$p5 = rg_places($sessions, array(), array('configs' => $configs, 'layout' => array(1 => array('c5' => 1))));
+check('mismatch: 2 archers on a target of 4', $p5[1]['mismatch'], array('c5'));
+
+check('available', rg_unavailable($p[1], 'CL', '18 m|full-40'), '');
+check('quota reached', rg_unavailable($p[1], 'CO', '18 m|tri-40'), 'quota');
+check('session full', rg_unavailable($p[2], 'CL', null), 'full');
+check('no slot for that couple', rg_unavailable($p[1], 'CL', '18 m|full-60'), 'noCouple');
+check('unknown session', rg_unavailable(null, 'CL', null), 'full');
+check('couple full with planned extra', rg_unavailable($p[1], 'BB', '18 m|tri-40', array('couple' => array('18 m|tri-40' => 2))), 'couple');
+check('session full with planned extra', rg_unavailable($p[1], 'BB', '18 m|full-40', array('total' => 8)), 'full');
+
+// ---------- waiting list ----------
+check('waiting list order', array_column(rg_waitlist_sort(array(
+	array('id' => 1, 'priority' => 0, 'registered' => '2026-01-02'),
+	array('id' => 2, 'priority' => 1, 'registered' => '2026-01-05'),
+	array('id' => 3, 'priority' => 0, 'registered' => '2026-01-01'),
+	array('id' => 4, 'priority' => -1, 'registered' => '2025-12-01'),
+)), 'id'), array(2, 3, 1, 4));
+
+// ---------- comparison with IANSEO ----------
+$cmp = rg_compare(array(
+	array('id' => 1, 'code' => '123456A', 'excluded' => false, 'units' => array(
+		array('id' => 11, 'session' => 1, 'state' => RG_VALIDATED),
+		array('id' => 12, 'session' => 2, 'state' => RG_VALIDATED),
+		array('id' => 13, 'session' => 3, 'state' => RG_PENDING),
+		array('id' => 14, 'session' => 4, 'state' => RG_REFUSED),
+	)),
+	array('id' => 2, 'code' => '0999999B', 'excluded' => true, 'units' => array(array('id' => 21, 'session' => 1, 'state' => RG_PENDING))),
+	array('id' => 3, 'code' => '7777777C', 'excluded' => false, 'units' => array(array('id' => 31, 'session' => 1, 'state' => RG_WITHDRAWN))),
+), array(
+	array('code' => '0123456A', 'session' => 1),
+	array('code' => '0123456A', 'session' => 4),
+	array('code' => '0123456A', 'session' => 5),
+	array('code' => '0999999B', 'session' => 1),
+	array('code' => '7777777C', 'session' => 1),
+));
+check('entered (other form of the license)', $cmp[1]['units'][11], 'entered');
+check('validated but missing', $cmp[1]['units'][12], 'missing');
+check('pending, not entered', $cmp[1]['units'][13], '');
+check('refused but still in IANSEO', $cmp[1]['units'][14], 'toDelete');
+check('entry in a session not asked for', $cmp[1]['elsewhere'], array(5));
+check('excluded request still in IANSEO', $cmp[2]['toDelete'], array(1));
+check('excluded request: nothing elsewhere', $cmp[2]['elsewhere'], array());
+check('withdrawn unit still in IANSEO', $cmp[3]['units'][31], 'toDelete');
+check('withdrawn unit: not elsewhere', $cmp[3]['elsewhere'], array());
+
+// ---------- List load ----------
+check('lines: entries, then targets, then emails', rg_build_lines(array(
+	array('code' => '0123456A', 'session' => 1, 'division' => 'CL', 'class' => 'S1H', 'faceIndex' => 1, 'email' => 'a@b.fr'),
+	array('code' => '0123456A', 'session' => 3, 'division' => 'CL', 'class' => 'S1H', 'faceIndex' => 1, 'email' => 'a@b.fr'),
+	array('code' => '0222222B', 'session' => 2, 'division' => 'CO', 'class' => 'S2F', 'faceIndex' => null, 'email' => 'bad+x@b.fr'),
+), array('0123456A|CL|S1H' => 1)), array(
+	"0123456A\t1\tCL\tS1H",
+	"0123456A\t3\tCL\tS1H",
+	"0222222B\t2\tCO\tS2F",
+	"##TARGET##\t0123456A\tCL\tS1H\t3",
+	"##TARGET##\t0123456A\tCL\tS1H\t4",
+	"##TARGET##\t0123456A\tCL\tS1H\t5",
+	"##EMAIL##\t0123456A\ta@b.fr",
+));
+
+echo $failed ? "\n$failed of $count checks failed\n" : "$count checks passed\n";
+exit($failed ? 1 : 0);

@@ -1,0 +1,105 @@
+{
+ "archer": {
+  "code": "0900008H",
+  "lastName": "BERNARD",
+  "firstName": "Chloé",
+  "sex": 1,
+  "para": false,
+  "dob": "1995-06-06",
+  "club": "ARC CESTAS",
+  "division": "CO",
+  "status": 0,
+  "statusLabel": "Can Shoot",
+  "valid": true
+ },
+ "divisions": [
+  {
+   "id": "CL",
+   "name": "Arc Classique",
+   "para": false,
+   "class": {
+    "id": "S1F",
+    "name": "Senior 1 Femme"
+   },
+   "faces": [
+    {
+     "id": 1,
+     "name": "Blason Unique 40cm",
+     "key": "full-40",
+     "couple": "18 m|full-40",
+     "sessions": {
+      "1": "",
+      "2": "",
+      "3": ""
+     }
+    },
+    {
+     "id": 6,
+     "name": "Trispot Classique 6-10 40cm",
+     "key": "tri-40",
+     "couple": "18 m|tri-40",
+     "sessions": {
+      "1": "couple",
+      "2": "",
+      "3": ""
+     }
+    }
+   ]
+  },
+  {
+   "id": "CO",
+   "name": "Arc à Poulies",
+   "para": false,
+   "class": {
+    "id": "S1F",
+    "name": "Senior 1 Femme"
+   },
+   "faces": [
+    {
+     "id": 4,
+     "name": "Trispot Poulie 6-10 40cm",
+     "key": "tri-40",
+     "couple": "18 m|tri-40",
+     "sessions": {
+      "1": "couple",
+      "2": "",
+      "3": ""
+     }
+    }
+   ]
+  },
+  {
+   "id": "BB",
+   "name": "Arc Nu",
+   "para": false,
+   "class": {
+    "id": "S1F",
+    "name": "Senior 1 Femme"
+   },
+   "faces": [
+    {
+     "id": 1,
+     "name": "Blason Unique 40cm",
+     "key": "full-40",
+     "couple": "18 m|full-40",
+     "sessions": {
+      "1": "",
+      "2": "",
+      "3": ""
+     }
+    },
+    {
+     "id": 6,
+     "name": "Trispot Classique 6-10 40cm",
+     "key": "tri-40",
+     "couple": "18 m|tri-40",
+     "sessions": {
+      "1": "couple",
+      "2": "",
+      "3": ""
+     }
+    }
+   ]
+  }
+ ]
+}

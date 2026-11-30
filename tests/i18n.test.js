@@ -1,0 +1,61 @@
+// Translations and release versioning: node --test tests/*.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const I = require('../Registrations/i18n.js');
+const { latestVersion } = require('../scripts/latest-version.js');
+
+const read = f => fs.readFileSync(path.join(__dirname, '../Registrations', f), 'utf8');
+
+test('French and English dictionaries have the same keys', () => {
+  assert.deepEqual(Object.keys(I.DICTS.fr).sort(), Object.keys(I.DICTS.en).sort());
+});
+
+test('every message key used by the admin page exists', () => {
+  const used = new Set();
+  for (const m of read('admin.js').matchAll(/\b(?:th|t)\('([a-z]+\.[\w.]+)'/g)) used.add(m[1]);
+  // keys built at runtime ('state.' + n…) end with a dot and are checked below
+  const missing = [...used].filter(k => !k.endsWith('.') && !(k in I.DICTS.en));
+  assert.deepEqual(missing, []);
+});
+
+test('keys built at runtime exist', () => {
+  const keys = [];
+  for (const n of [0, 1, 2, 3, 4, 5]) keys.push('state.' + n);
+  for (const k of ['requests', 'add', 'places', 'settings']) keys.push('tab.' + k);
+  for (const k of ['todo', 'waitlist', 'validated', 'refused', 'all']) keys.push('requests.' + k);
+  for (const k of ['entered', 'missing', 'toDelete']) keys.push('ianseo.' + k);
+  for (const k of ['already', 'full', 'quota', 'couple', 'noCouple']) keys.push('reason.' + k);
+  for (const k of ['manual', 'file', 'form']) keys.push('source.' + k);
+  for (const k of ['none', 'file', 'form']) keys.push('settings.source.' + k);
+  for (const k of ['high', 'normal', 'low']) keys.push('priority.' + k);
+  for (const k of ['wait', 'force']) keys.push('add.onFull.' + k);
+  for (const k of ['stable', 'latest']) keys.push('update.channel.' + k);
+  assert.deepEqual(keys.filter(k => !(k in I.DICTS.en)), []);
+});
+
+test('server messages: same keys in French and English', () => {
+  const src = read('lib.php');
+  const block = lang => new Set([...src.split(`'${lang}' => array(`)[1].split('),')[0].matchAll(/'([\w.]+)' =>/g)].map(m => m[1]));
+  assert.deepEqual([...block('fr')].sort(), [...block('en')].sort());
+});
+
+test('language follows IANSEO: French for fr*, English otherwise', () => {
+  assert.equal(I.make('fr').lang, 'fr');
+  assert.equal(I.make('fr-ca').lang, 'fr');
+  assert.equal(I.make('it').lang, 'en');
+  assert.equal(I.make('').lang, 'en');
+});
+
+test('placeholders are replaced, missing keys fall back to the key', () => {
+  const fr = I.make('fr');
+  assert.equal(fr.t('session.label', { n: 2 }), 'Départ 2');
+  assert.equal(fr.t('face.tri', { w: 40 }), 'trispot 40 cm');
+  assert.equal(fr.t('nope.key'), 'nope.key');
+});
+
+test('latest version follows the last stable tag', () => {
+  assert.equal(latestVersion('v1.2.3', '202610041530', 'abc1234'), '1.2.4-latest.202610041530.abc1234');
+  assert.equal(latestVersion('', '202610041530', 'abc1234'), '0.0.1-latest.202610041530.abc1234');
+});

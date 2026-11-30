@@ -1,0 +1,49 @@
+/* Registrations — admin page, scoped to #rg-admin so the rest of IANSEO is untouched */
+#rg-admin { max-width: 1280px; margin: 12px auto; padding: 0 12px; font-size: 13px; color: #1d1d1b; }
+#rg-admin h2 { margin: 0; font-size: 18px; }
+#rg-admin h3 { margin: 0 0 10px; font-size: 15px; }
+#rg-admin h4 { margin: 14px 0 4px; font-size: 13px; }
+#rg-admin .rg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+#rg-admin .rg-upd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-left: auto; }
+#rg-admin .rg-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; border-bottom: 2px solid #2f6f4f; }
+#rg-admin .rg-tab { border-radius: 6px 6px 0 0; border-bottom: 0; padding: 6px 14px; }
+#rg-admin .rg-tab.on { background: #2f6f4f; color: #fff; }
+#rg-admin .rg-box { background: #fff; border: 1px solid #d8d6d0; border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+#rg-admin .rg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+#rg-admin .rg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin: 10px 0; }
+#rg-admin .rg-grid label { display: flex; flex-direction: column; gap: 3px; color: #555; }
+#rg-admin fieldset { border: 1px solid #d8d6d0; border-radius: 6px; margin: 8px 0; padding: 4px 10px 8px; }
+#rg-admin legend { color: #555; padding: 0 4px; }
+#rg-admin .rg-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+#rg-admin select, #rg-admin input[type=text], #rg-admin input[type=number], #rg-admin input[type=date] {
+  font: inherit; padding: 3px 6px; border: 1px solid #c9c6be; border-radius: 4px; background: #fff; }
+#rg-admin input[type=number] { width: 4.5em; }
+#rg-admin button { font: inherit; padding: 4px 10px; border: 1px solid #2f6f4f; border-radius: 4px; background: #fff; color: #2f6f4f; cursor: pointer; }
+#rg-admin button:disabled { opacity: .5; cursor: default; }
+#rg-admin button.rg-primary { background: #2f6f4f; color: #fff; padding: 6px 14px; font-weight: 600; }
+#rg-admin button.rg-linkbtn { border: 0; padding: 0 2px; text-decoration: underline; background: none; }
+#rg-admin .rg-filter.on { background: #2f6f4f; color: #fff; }
+#rg-admin .rg-chip { display: inline-block; border: 1px solid #d8d6d0; border-radius: 999px; padding: 1px 8px; margin: 1px 0; white-space: nowrap; }
+#rg-admin .rg-chip-full { border-color: #e3a19b; color: #b3261e; }
+#rg-admin .rg-slot { display: inline-flex; align-items: center; gap: 4px; margin: 2px 8px 2px 0; }
+#rg-admin .rg-archer { padding: 8px 0; font-size: 14px; }
+#rg-admin .rg-scroll { overflow-x: auto; }
+#rg-admin .rg-table { border-collapse: collapse; margin: 6px 0; }
+#rg-admin .rg-table th, #rg-admin .rg-table td { border-bottom: 1px solid #eceae4; padding: 4px 8px; text-align: left; vertical-align: top; }
+#rg-admin .rg-table th { background: #f6f5f1; }
+#rg-admin .rg-full td { color: #b3261e; }
+#rg-admin .rg-st-2 td, #rg-admin .rg-st-5 td { color: #8a8984; }
+#rg-admin .rg-st-3 td:first-child { box-shadow: inset 3px 0 #c58a00; }
+#rg-admin .rg-ianseo { white-space: nowrap; }
+#rg-admin .rg-entered { color: #2f6f4f; }
+#rg-admin .rg-missing, #rg-admin .rg-toDelete { color: #b3261e; font-weight: 600; }
+#rg-admin .rg-note { font: inherit; width: 14em; padding: 3px 6px; border: 1px solid #c9c6be; border-radius: 4px; resize: vertical; }
+#rg-admin .rg-actions { white-space: nowrap; }
+#rg-admin .rg-comment { margin-top: 2px; font-style: italic; color: #555; max-width: 260px; white-space: pre-wrap; }
+#rg-admin .rg-warn-text { color: #9a6700; }
+#rg-admin .rg-muted { color: #6b6a66; }
+#rg-admin .rg-small { font-size: 12px; }
+#rg-admin .rg-alert { padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; }
+#rg-admin .rg-err { background: #fdecea; color: #b3261e; }
+#rg-admin .rg-warn { background: #fff4d6; color: #7a5200; }
+#rg-admin .rg-ok { background: #e1efe6; color: #2f6f4f; }
