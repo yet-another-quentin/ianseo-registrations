@@ -39,11 +39,11 @@ function fakeDom() {
   return { app, byId, find: pred => elements.find(pred), all: () => elements };
 }
 
-async function setup(fetchImpl) {
+async function setup(fetchImpl, initial) {
   const dom = fakeDom();
   const calls = [];
   const window = {
-    RG_CONTEXT: JSON.parse(JSON.stringify(ctx)), RGi18n: I,
+    RG_CONTEXT: initial || JSON.parse(JSON.stringify(ctx)), RGi18n: I,
     confirm: () => true, open: () => null, addEventListener() {}, removeEventListener() {},
   };
   const sandbox = {
@@ -85,8 +85,9 @@ test('every tab and filter renders', async () => {
 });
 
 test('file source: issues shown, a row fixed, File and SportRegions tabs', async () => {
-  const p = await setup(() => ctxAnswer());
-  assert.ok(ctx.settings.source === 'file', 'the fixture uses the file source');
+  // the fixture's file rows, shown with the file source whatever the fixture's own source
+  const fileCtx = () => { const c = ctxAnswer(); c.settings.source = 'file'; return c; };
+  const p = await setup(() => fileCtx(), fileCtx());
   await p.click(p.dom.find(e => e.dataset.filter === 'all'));
   // a file row with a problem shows it, and can be fixed
   const req = ctx.requests.find(r => r.data && r.data.issues.warnings.length);

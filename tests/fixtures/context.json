@@ -1,12 +1,18 @@
 {
+ "mailer": {
+  "installed": true,
+  "available": true,
+  "url": "/Modules/Custom/Mailer/index.php",
+  "contact": "orga@example.org"
+ },
  "image": {
   "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/image.php?c=TEST26",
   "gd": true,
-  "hash": "800619ed365c"
+  "hash": "02d03264cff5"
  },
  "form": {
   "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/register.php?c=TEST26",
-  "closed": "closed",
+  "closed": "",
   "turnstile": true,
   "https": true,
   "turnstileSite": "",
@@ -834,7 +840,7 @@
   }
  ],
  "settings": {
-  "source": "file",
+  "source": "form",
   "directImport": true,
   "waitlist": true,
   "proposalDays": 3,
@@ -913,13 +919,20 @@
    "hidden": [],
    "divisions": true,
    "couples": true
+  },
+  "mails": {
+   "validated": true,
+   "promoted": true,
+   "refused": true,
+   "proposal": true,
+   "organiser": true
   }
  },
  "places": {
   "1": {
    "order": 1,
    "capacity": 8,
-   "used": 8,
+   "used": 9,
    "free": 0,
    "divisions": {},
    "layout": true,
@@ -933,7 +946,7 @@
     },
     "18 m|tri-40": {
      "capacity": 2,
-     "used": 4,
+     "used": 5,
      "free": 0
     }
    },
@@ -947,8 +960,8 @@
    "divisions": {
     "CO": {
      "quota": 1,
-     "used": 1,
-     "free": 0
+     "used": 0,
+     "free": 1
     }
    },
    "layout": true,
@@ -959,8 +972,8 @@
    "couples": {
     "18 m|full-40": {
      "capacity": 26,
-     "used": 4,
-     "free": 22
+     "used": 5,
+     "free": 21
     },
     "18 m|full-60": {
      "capacity": 4,
@@ -969,8 +982,8 @@
     },
     "18 m|tri-40": {
      "capacity": 6,
-     "used": 3,
-     "free": 3
+     "used": 2,
+     "free": 4
     }
    },
    "outside": {}
@@ -1024,6 +1037,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-28T19:54:35+00:00",
      "decided": null,
      "ianseo": "missing",
@@ -1040,6 +1054,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -1086,6 +1101,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-28T19:54:04+00:00",
      "decided": "2026-11-28T19:54:35+00:00",
      "ianseo": "toDelete",
@@ -1132,6 +1148,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-28T19:54:04+00:00",
      "decided": "2026-11-28T19:54:35+00:00",
      "ianseo": "",
@@ -1178,6 +1195,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": null,
      "decided": "2026-11-28T20:49:42+00:00",
      "ianseo": "",
@@ -1194,6 +1212,7 @@
      "from": 1,
      "forced": false,
      "waited": true,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -1238,6 +1257,7 @@
      "from": 0,
      "forced": false,
      "waited": true,
+     "notified": 0,
      "imported": null,
      "decided": "2026-11-28T20:49:42+00:00",
      "ianseo": "",
@@ -1275,31 +1295,33 @@
     {
      "id": 9,
      "session": 1,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
-     "decided": null,
-     "ianseo": "",
+     "notified": 1,
+     "imported": "2026-11-30T07:46:29+00:00",
+     "decided": "2026-11-30T07:46:29+00:00",
+     "ianseo": "entered",
      "rank": null,
      "expired": false
     },
     {
      "id": 10,
      "session": 2,
-     "state": 0,
+     "state": 2,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 2,
      "imported": null,
-     "decided": null,
+     "decided": "2026-11-30T07:45:50+00:00",
      "ianseo": "",
      "rank": null,
      "expired": false
@@ -1335,17 +1357,18 @@
     {
      "id": 11,
      "session": 1,
-     "state": 3,
+     "state": 4,
      "priority": 0,
-     "offered": 0,
-     "until": "",
+     "offered": 1,
+     "until": "2026-12-03",
      "from": 0,
-     "forced": false,
+     "forced": true,
      "waited": true,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
-     "rank": 2,
+     "rank": null,
      "expired": false
     },
     {
@@ -1358,6 +1381,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -1369,6 +1393,68 @@
    "toDelete": [],
    "couple": "18 m|tri-40",
    "faceName": "Trispot Classique 6-10 40cm"
+  },
+  {
+   "id": 17,
+   "source": "form",
+   "key": "0c8e08b4739d4414",
+   "code": "0900010K",
+   "lastName": "GARNIER",
+   "firstName": "Sophie",
+   "sex": 1,
+   "dob": "1988-08-08",
+   "club": "CLUB D",
+   "division": "CL",
+   "class": "S1F",
+   "face": 0,
+   "email": "sophie@club.fr",
+   "lang": "fr",
+   "comment": "Premier concours",
+   "note": "",
+   "registered": "2026-11-30T07:46:29+00:00",
+   "excluded": false,
+   "exclReason": "",
+   "data": null,
+   "units": [
+    {
+     "id": 22,
+     "session": 1,
+     "state": 3,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": true,
+     "notified": 0,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": 2,
+     "expired": false
+    },
+    {
+     "id": 23,
+     "session": 2,
+     "state": 0,
+     "priority": 0,
+     "offered": 0,
+     "until": "",
+     "from": 0,
+     "forced": false,
+     "waited": false,
+     "notified": 0,
+     "imported": null,
+     "decided": null,
+     "ianseo": "",
+     "rank": null,
+     "expired": false
+    }
+   ],
+   "elsewhere": [],
+   "toDelete": [],
+   "couple": "18 m|full-40",
+   "faceName": ""
   },
   {
    "id": 9,
@@ -1430,6 +1516,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
      "ianseo": "entered",
@@ -1502,6 +1589,7 @@
      "from": 0,
      "forced": false,
      "waited": true,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -1580,6 +1668,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
      "ianseo": "missing",
@@ -1596,6 +1685,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
      "ianseo": "missing",
@@ -1676,6 +1766,7 @@
      "from": 0,
      "forced": false,
      "waited": true,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -1819,6 +1910,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
      "ianseo": "entered",
@@ -1900,6 +1992,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
      "ianseo": "entered",
@@ -1972,6 +2065,7 @@
      "from": 0,
      "forced": false,
      "waited": false,
+     "notified": 0,
      "imported": null,
      "decided": null,
      "ianseo": "",
@@ -2659,7 +2753,7 @@
    }
   ]
  },
- "lookupCount": 10,
+ "lookupCount": 11,
  "isAdmin": false,
  "channel": "stable",
  "version": "0.0.0-dev",

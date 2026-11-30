@@ -66,6 +66,7 @@ insert into LookUpEntries (LueCode,LueIocCode,LueFamilyName,LueName,LueSex,LueCl
  ('0900007G','FRA','DURAND','Paul',0,0,'1960-01-01','0333005','Club Durand','CLUB D','','','','','','','BB','S3H','',0,'2027-08-31',1,0),
  ('0900008H','FRA','BERNARD','Chloé',1,0,'1995-06-06','0333001','Archers de Cestas','ARC CESTAS','','','','','','','CO','S1F','',0,'2027-08-31',1,0),
  ('0900009J','FRA','THOMAS','Lucas',0,0,'1999-07-07','0333003','Club Z','CLUB Z','','','','','','','CL','S1H','',0,'2027-08-31',1,0),
+ ('0900010K','FRA','GARNIER','Sophie',1,0,'1988-08-08','0333005','Club Durand','CLUB D','','','','','','','CL','S2F','',0,'2027-08-31',1,0),
  ('123456A','FRA','ANCIEN','Format',0,0,'1975-01-01','0333004','Club X','CLUB X','','','','','','','CL','S2H','',0,'2027-08-31',1,0);
 
 -- 6 archers entered by hand in IANSEO in session 1 (2 targets × 4 = 8 places)

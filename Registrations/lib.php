@@ -185,6 +185,7 @@ function rg_clean_settings($s, $ref) {
 		'layout' => rg_clean_layout($s['layout'] ?? array(), $orders, array_column($configs, 'id')),
 		'form' => rg_clean_form($s['form'] ?? array(), $ref),
 		'image' => rg_clean_image($s['image'] ?? array(), $orders),
+		'mails' => rg_clean_mails($s['mails'] ?? null, in_array($s['source'] ?? '', RG_SOURCES, true) ? $s['source'] : 'none'),
 	);
 }
 
@@ -606,6 +607,7 @@ function rg_requests_raw($TourId) {
 			'id' => intval($u->UnId), 'session' => intval($u->UnSession), 'state' => intval($u->UnState),
 			'priority' => intval($u->UnPriority), 'offered' => intval($u->UnOffered), 'until' => (string)$u->UnUntil,
 			'from' => intval($u->UnFrom), 'forced' => intval($u->UnForced) === 1, 'waited' => intval($u->UnWaited) === 1,
+			'notified' => intval($u->UnNotified),
 			'imported' => $u->UnImported ? date('c', strtotime($u->UnImported)) : null,
 			'decided' => $u->UnDecided ? date('c', strtotime($u->UnDecided)) : null,
 		);
@@ -912,8 +914,11 @@ function rg_validate($TourId, $ids) {
 	}
 	if ($done) {
 		$now = StrSafe_DB(date('Y-m-d H:i:s'));
-		safe_w_sql("update RegUnits set UnNotified=if(UnState=" . RG_VALIDATED . ", UnNotified, 0), UnState=" . RG_VALIDATED
-			. ", UnImported=$now, UnDecided=if(UnState=" . RG_VALIDATED . ", UnDecided, $now)"
+		// MySQL applies the assignments in order: the ones reading UnState come before it changes. Importing again a
+		// validated unit keeps its decision date and its "email sent" flag.
+		safe_w_sql("update RegUnits set UnNotified=if(UnState=" . RG_VALIDATED . ", UnNotified, 0)"
+			. ", UnDecided=if(UnState=" . RG_VALIDATED . " and UnDecided is not null, UnDecided, $now)"
+			. ", UnState=" . RG_VALIDATED . ", UnImported=$now"
 			. " where UnTournament=$TourId and UnId in (" . implode(',', $done) . ")");
 	}
 	// entries these archers already have, per division and class (they count in the ##TARGET## lines)
@@ -980,6 +985,8 @@ function rg_delete_request($TourId, $id) {
 function rg_context($TourId) {
 	global $CFG;
 	$TourId = intval($TourId);
+	// validated archers now in IANSEO (back from List load's report) get their email (Mailer)
+	rg_notify_validated($TourId);
 	$ref = rg_reference($TourId);
 	$settings = rg_settings($TourId, $ref);
 	$requests = rg_requests_raw($TourId);
@@ -997,6 +1004,7 @@ function rg_context($TourId) {
 	rg_base_url(true);
 	$keys = rg_turnstile_keys();
 	return array(
+		'mailer' => rg_mailer_info($TourId),
 		'image' => array(
 			// public address of the image; the hash busts the preview's cache when something drawn changes
 			'publicUrl' => ($base = rg_base_url()) !== '' ? $base . 'public/image.php?c=' . rawurlencode($tour->ToCode) : '',
@@ -1048,3 +1056,4 @@ function rg_context($TourId) {
 require_once(__DIR__ . '/form.php');
 require_once(__DIR__ . '/file.php');
 require_once(__DIR__ . '/image-core.php');
+require_once(__DIR__ . '/mail.php');

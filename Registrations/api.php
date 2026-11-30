@@ -50,6 +50,7 @@ try {
 
 		case 'refuse':
 			rg_set_state($TourId, $in['ids'] ?? array(), RG_REFUSED);
+			rg_notify_refused($TourId, $in['ids'] ?? array());
 			JsonOut(rg_context($TourId));
 
 		case 'withdraw':
@@ -67,7 +68,9 @@ try {
 		case 'propose':
 			// another session, or the freed place of the unit's own session; the email comes with Mailer (lot 6)
 			rg_propose($TourId, $in['id'] ?? 0, $in['to'] ?? 0, (string)($in['until'] ?? ''), !empty($in['force']));
-			JsonOut(rg_context($TourId));
+			// emailed when Mailer is ready; otherwise the page shows the text to send by hand
+			$mailed = rg_notify_proposal($TourId, intval($in['id'] ?? 0));
+			JsonOut(array('mailed' => $mailed) + rg_context($TourId));
 
 		case 'answer':
 			rg_answer($TourId, $in['id'] ?? 0, (string)($in['answer'] ?? ''));

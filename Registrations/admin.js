@@ -40,7 +40,7 @@
     const s = ctx.settings;
     return JSON.parse(JSON.stringify({
       source: s.source, directImport: s.directImport, waitlist: s.waitlist, proposalDays: s.proposalDays,
-      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form, image: s.image,
+      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form, image: s.image, mails: s.mails,
     }));
   }
   function freshAdd() {
@@ -228,10 +228,10 @@
     run(async () => {
       const res = await api('propose', { id: p.id, to: p.to, until: p.until, force: p.force });
       state.proposing = null;
-      // no email yet: the text to send is shown
-      state.showText = p.id;
+      // not emailed (no Mailer, email switched off, no address): the text to send is shown
+      state.showText = res.mailed ? null : p.id;
       return res;
-    }, t('admin.saved'));
+    }, res => t(res && res.mailed ? 'proposal.mailed' : 'admin.saved'));
   }
 
   // Freed place offered to the first archer of a session's waiting list
@@ -1009,9 +1009,25 @@
       <label class="rg-chk"><input type="checkbox" id="rg-waitlist" ${d.waitlist ? 'checked' : ''}> ${th('settings.waitlist')}</label>
       <label class="rg-chk">${th('settings.proposalDays')} <input type="number" min="1" max="30" id="rg-proposal-days" value="${esc(d.proposalDays)}"></label>
       ${quotas}
+      ${renderMails()}
       <div class="rg-row"><button type="button" class="rg-primary" id="rg-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button></div>
     </div>
     ${ctx.isAdmin ? renderFormUrl() + renderTurnstile() : ''}`;
+  }
+
+  // Emails through the optional Mailer module. No acknowledgement of a request: it would be read as a confirmation.
+  function renderMails() {
+    const m = ctx.mailer;
+    const d = state.draft;
+    let head;
+    if (!m.installed) head = `<div class="rg-muted rg-small">${th('mails.notInstalled')}</div>`;
+    else if (!m.available) head = `<div class="rg-alert rg-warn">${th('mails.notReady', { url: m.url })}</div>`;
+    else head = `<div class="rg-muted rg-small">${th('mails.ready', { url: m.url })}</div>`;
+    const box = (k, extra) => `<label class="rg-chk"><input type="checkbox" class="rg-mail" value="${k}" ${d.mails[k] ? 'checked' : ''} ${m.installed ? '' : 'disabled'}> ${th('mails.' + k)}${extra || ''}</label>`;
+    return `<h4>${th('mails.title')}</h4>${head}
+      ${box('validated')}${box('promoted')}${box('refused')}${box('proposal')}
+      ${box('organiser', m.available ? (m.contact ? ` <span class="rg-muted">(${esc(m.contact)})</span>` : ` <span class="rg-warn-text">${th('mails.noContact', { url: m.url })}</span>`) : '')}
+      <div class="rg-muted rg-small">${th('mails.noAck')}</div>`;
   }
 
   // Online form: open, deadline, sessions and bow types offered, face choice, public link and its state
@@ -1222,6 +1238,7 @@
     on('rg-direct', 'change', e => { d.directImport = e.target.checked; });
     on('rg-waitlist', 'change', e => { d.waitlist = e.target.checked; });
     on('rg-proposal-days', 'input', e => { d.proposalDays = parseInt(e.target.value, 10) || 3; });
+    all('.rg-mail', 'change', el => { d.mails[el.value] = el.checked; });
     all('.rg-quota', 'input', el => {
       const ses = el.dataset.ses, n = parseInt(el.value, 10);
       if (!d.quotas[ses]) d.quotas[ses] = {};

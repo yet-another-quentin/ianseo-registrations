@@ -37,6 +37,7 @@ test('keys built at runtime exist', () => {
   for (const k of ['deadline', 'over']) keys.push('form.closed.' + k);
   for (const k of ['file', 'report']) keys.push('tab.' + k);
   for (const k of ['fr', 'en']) keys.push('image.lang.' + k);
+  for (const k of ['validated', 'promoted', 'refused', 'proposal', 'organiser']) keys.push('mails.' + k);
   for (const k of ['full', 'compact']) keys.push('image.format.' + k);
   for (const k of ['license', 'session', 'division', 'category', 'sex', 'lastName', 'firstName', 'club', 'birthDate', 'targetFace',
     'email', 'registeredAt', 'comment', 'state', 'refusalReason', 'face']) keys.push('field.' + k);
