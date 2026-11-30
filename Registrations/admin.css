@@ -47,6 +47,8 @@
 #rg-admin .rg-comment { margin-top: 2px; font-style: italic; color: #555; max-width: 260px; white-space: pre-wrap; }
 #rg-admin .rg-warn-text { color: #9a6700; }
 #rg-admin .rg-err-text { color: #b3261e; }
+#rg-admin .rg-preview { margin-top: 10px; }
+#rg-admin .rg-preview img { max-width: 540px; width: 100%; border: 1px solid #d8d6d0; border-radius: 6px; }
 #rg-admin select[multiple] { min-width: 14em; }
 #rg-admin .rg-muted { color: #6b6a66; }
 #rg-admin .rg-small { font-size: 12px; }

@@ -1,4 +1,9 @@
 {
+ "image": {
+  "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/image.php?c=TEST26",
+  "gd": true,
+  "hash": "800619ed365c"
+ },
  "form": {
   "publicUrl": "http://localhost:8092/Modules/Custom/Registrations/public/register.php?c=TEST26",
   "closed": "closed",
@@ -901,6 +906,13 @@
    ],
    "divisions": [],
    "allowFace": true
+  },
+  "image": {
+   "public": true,
+   "lang": "fr",
+   "hidden": [],
+   "divisions": true,
+   "couples": true
   }
  },
  "places": {
@@ -930,8 +942,8 @@
   "2": {
    "order": 2,
    "capacity": 40,
-   "used": 8,
-   "free": 32,
+   "used": 7,
+   "free": 33,
    "divisions": {
     "CO": {
      "quota": 1,
@@ -952,8 +964,8 @@
     },
     "18 m|full-60": {
      "capacity": 4,
-     "used": 1,
-     "free": 3
+     "used": 0,
+     "free": 4
     },
     "18 m|tri-40": {
      "capacity": 6,
@@ -966,8 +978,8 @@
   "3": {
    "order": 3,
    "capacity": 40,
-   "used": 2,
-   "free": 38,
+   "used": 1,
+   "free": 39,
    "divisions": {},
    "layout": false,
    "targets": 0,
@@ -1035,7 +1047,9 @@
      "expired": false
     }
    ],
-   "elsewhere": [],
+   "elsewhere": [
+    3
+   ],
    "toDelete": [],
    "couple": "18 m|full-40",
    "faceName": ""
@@ -1409,16 +1423,16 @@
     {
      "id": 13,
      "session": 3,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
+     "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
-     "ianseo": "",
+     "ianseo": "entered",
      "rank": null,
      "expired": false
     }
@@ -1513,7 +1527,7 @@
    "dob": "2014-09-09",
    "club": "ARC PESSAC",
    "division": "CL",
-   "class": "U13H",
+   "class": "U15H",
    "face": 0,
    "email": "hugo@club.fr",
    "lang": "",
@@ -1550,38 +1564,41 @@
      "warnings": []
     },
     "srState": "pending",
-    "exclBy": ""
+    "exclBy": "",
+    "fix": {
+     "class": "U15H"
+    }
    },
    "units": [
     {
      "id": 15,
      "session": 2,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
+     "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
-     "ianseo": "",
+     "ianseo": "missing",
      "rank": null,
      "expired": false
     },
     {
      "id": 16,
      "session": 3,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
+     "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
-     "ianseo": "",
+     "ianseo": "missing",
      "rank": null,
      "expired": false
     }
@@ -1634,7 +1651,15 @@
     },
     "missing": false,
     "issues": {
-     "errors": [],
+     "errors": [
+      {
+       "k": "err.classAge",
+       "p": {
+        "c": "U11F",
+        "expected": "U13F"
+       }
+      }
+     ],
      "warnings": []
     },
     "srState": "pending",
@@ -1787,16 +1812,16 @@
     {
      "id": 19,
      "session": 2,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
+     "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
-     "ianseo": "",
+     "ianseo": "entered",
      "rank": null,
      "expired": false
     }
@@ -1868,16 +1893,16 @@
     {
      "id": 20,
      "session": 2,
-     "state": 0,
+     "state": 1,
      "priority": 0,
      "offered": 0,
      "until": "",
      "from": 0,
      "forced": false,
      "waited": false,
-     "imported": null,
+     "imported": "2026-11-30T07:28:47+00:00",
      "decided": null,
-     "ianseo": "",
+     "ianseo": "entered",
      "rank": null,
      "expired": false
     }
@@ -2022,7 +2047,7 @@
     }
    },
    "profile": "sportregions",
-   "importedAt": "2026-11-30T07:25:04+00:00"
+   "importedAt": "2026-11-30T07:29:20+00:00"
   },
   "profiles": [
    {
@@ -2215,8 +2240,29 @@
    "division"
   ],
   "report": {
-   "accept": [],
-   "refuse": []
+   "accept": [
+    {
+     "id": 9,
+     "code": "0900001A",
+     "lastName": "DUPONT",
+     "firstName": "Jean"
+    },
+    {
+     "id": 15,
+     "code": "0900006F",
+     "lastName": "EXPIRE",
+     "firstName": "Anne"
+    }
+   ],
+   "refuse": [
+    {
+     "id": 11,
+     "code": "0900005E",
+     "lastName": "LEROY",
+     "firstName": "Hugo",
+     "why": "deleted"
+    }
+   ]
   },
   "faces": [
    {

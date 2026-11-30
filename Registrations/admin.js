@@ -40,7 +40,7 @@
     const s = ctx.settings;
     return JSON.parse(JSON.stringify({
       source: s.source, directImport: s.directImport, waitlist: s.waitlist, proposalDays: s.proposalDays,
-      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form,
+      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form, image: s.image,
     }));
   }
   function freshAdd() {
@@ -425,7 +425,7 @@
       state.tab === 'add' ? renderAdd() : '',
       state.tab === 'file' ? renderFile() : '',
       state.tab === 'report' ? renderReport() : '',
-      state.tab === 'places' ? renderPlaces() + renderConfigs() : '',
+      state.tab === 'places' ? renderPlaces() + renderConfigs() + renderImage() : '',
       state.tab === 'settings' ? renderSettings() : '',
     ].join('');
     bind();
@@ -944,6 +944,34 @@
     </div>`;
   }
 
+  // Image of the places left: published or not, language, sessions shown, chips, format, preview and public address
+  function renderImage() {
+    const im = state.draft.image;
+    const st = ctx.image;
+    const fmt = state.imgFormat || 'full';
+    const url = st.publicUrl ? st.publicUrl + (fmt === 'compact' ? '&f=compact' : '') : '';
+    // HTML code to paste in a website: the competition's name may hold quotes
+    const code = url ? `<img src="${esc(url)}" alt="${esc(t('image.alt', { name: ctx.tour.name }))}" style="max-width:100%">` : '';
+    return `<div class="rg-box"><h3>${th('image.title')}</h3>
+      <div class="rg-muted rg-small">${th('image.help')}</div>
+      ${st.gd ? '' : `<div class="rg-alert rg-err">${th('image.noGd')}</div>`}
+      <div class="rg-row">
+        <label class="rg-chk"><input type="checkbox" id="rg-img-public" ${im.public ? 'checked' : ''}> ${th('image.public')}</label>
+        <label>${th('image.lang')} <select id="rg-img-lang">${['fr', 'en'].map(l => `<option value="${l}" ${im.lang === l ? 'selected' : ''}>${th('image.lang.' + l)}</option>`).join('')}</select></label>
+        <label class="rg-chk"><input type="checkbox" id="rg-img-divisions" ${im.divisions ? 'checked' : ''}> ${th('image.divisions')}</label>
+        <label class="rg-chk"><input type="checkbox" id="rg-img-couples" ${im.couples ? 'checked' : ''}> ${th('image.couples')}</label>
+      </div>
+      <div class="rg-row"><span>${th('image.sessions')}</span>${ctx.sessions.filter(s => s.capacity > 0).map(s => `<label class="rg-chk">
+        <input type="checkbox" class="rg-img-ses" value="${s.order}" ${im.hidden.includes(s.order) ? '' : 'checked'}> ${esc(sessionLabel(s))}</label>`).join('')}</div>
+      <div class="rg-row"><button type="button" class="rg-primary" id="rg-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button>
+        <span class="rg-muted rg-small">${th('image.previewHelp')}</span></div>
+      <div class="rg-row"><label>${th('image.format')} <select id="rg-img-format">${['full', 'compact'].map(f => `<option value="${f}" ${fmt === f ? 'selected' : ''}>${th('image.format.' + f)}</option>`).join('')}</select></label></div>
+      ${url ? `<div class="rg-row"><span>${th('image.url')}</span><input type="text" readonly value="${esc(url)}" style="flex:1;min-width:280px"></div>
+      <div class="rg-row"><span>${th('image.html')}</span><input type="text" readonly value="${esc(code)}" style="flex:1;min-width:280px"></div>` : `<div class="rg-muted">${th('form.urlUnknown')}</div>`}
+      ${st.gd ? `<div class="rg-preview"><img src="preview.php?v=${esc(st.hash)}${fmt === 'compact' ? '&f=compact' : ''}" alt=""></div>` : ''}
+    </div>`;
+  }
+
   // Categories a configuration's slots are for ("for CLS1H, CLS2F…")
   function legend(c) {
     const cats = new Set();
@@ -1177,6 +1205,17 @@
       if (n > 0) d.layout[ses][el.dataset.cfg] = n; else delete d.layout[ses][el.dataset.cfg];
     });
     all('.rg-layout', 'change', () => render());
+
+    // image of the places left
+    on('rg-img-public', 'change', e => { d.image.public = e.target.checked; });
+    on('rg-img-lang', 'change', e => { d.image.lang = e.target.value; });
+    on('rg-img-divisions', 'change', e => { d.image.divisions = e.target.checked; });
+    on('rg-img-couples', 'change', e => { d.image.couples = e.target.checked; });
+    all('.rg-img-ses', 'change', el => {
+      const n = parseInt(el.value, 10);
+      d.image.hidden = el.checked ? d.image.hidden.filter(x => x !== n) : d.image.hidden.concat(n);
+    });
+    on('rg-img-format', 'change', e => { state.imgFormat = e.target.value; render(); });
 
     // settings
     all('.rg-source', 'change', el => { d.source = el.value; render(); });

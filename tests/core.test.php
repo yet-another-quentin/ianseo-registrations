@@ -227,5 +227,38 @@ check('default session by name or number', array(rg_file_default_session('Samedi
 check('default division', array(rg_file_default_division('Arc à poulies', array(array('id' => 'CO'))), rg_file_default_division('cl', array(array('id' => 'CL')))), array('CO', 'CL'));
 check('same name', array(rg_same_name('DUPONT', 'Dupont'), rg_same_name('Le Gall', 'LEGALL'), rg_same_name('Martin', 'Durand')), array(true, true, false));
 
+// ---------- image of the places left ----------
+require_once(__DIR__ . '/../Registrations/image-core.php');
+check('public query: code only', rg_img_valid_query('c=TEST26', array('c' => 'TEST26')), true);
+check('public query: compact', rg_img_valid_query('c=TEST26&f=compact', array('c' => 'TEST26', 'f' => 'compact')), true);
+check('public query: other parameter refused', rg_img_valid_query('c=TEST26&Lang=fr', array('c' => 'TEST26', 'Lang' => 'fr')), false);
+check('public query: order matters', rg_img_valid_query('f=compact&c=TEST26', array('f' => 'compact', 'c' => 'TEST26')), false);
+check('public query: encoded character refused', rg_img_valid_query('c=TEST%26', array('c' => 'TEST&')), false);
+check('public query: array refused', rg_img_valid_query('c[]=1', array('c' => array('1'))), false);
+check('code', array(rg_img_valid_code('SP26'), rg_img_valid_code('.x'), rg_img_valid_code('TOOLONGCODE')), array('SP26', '', ''));
+check('image settings', rg_clean_image(array('public' => 1, 'lang' => 'de', 'hidden' => array('2', 9)), array(1, 2), 'fr'),
+	array('public' => true, 'lang' => 'fr', 'hidden' => array(2), 'divisions' => true, 'couples' => true));
+check('face labels', array(rg_img_face_label('full-40', 'fr'), rg_img_face_label('tri-40', 'fr'), rg_img_face_label('tri-40', 'en'), rg_img_face_label('outsmall-80', 'fr')),
+	array('40 cm', 'trispot 40 cm', 'triple spot 40 cm', '80 cm réduit'));
+check('couple label', rg_img_couple_label('18 m|tri-40', 'fr'), '18 m · trispot 40 cm');
+$imgSessions = rg_img_sessions(
+	array(array('order' => 1, 'name' => 'Samedi', 'start' => ''), array('order' => 2, 'name' => '', 'start' => ''), array('order' => 3, 'name' => '', 'start' => '')),
+	array(1 => $p[1], 2 => $p[2], 3 => array('capacity' => 0) + $p[2]),
+	array('hidden' => array(2), 'divisions' => true, 'couples' => true), array('CO' => 'Arc à poulies'), 'fr');
+check('image: hidden session and session without targets left out', array_column($imgSessions, 'order'), array(1));
+check('image: quota chips', $imgSessions[0]['divisions'], array(array('name' => 'Arc à poulies', 'free' => 0)));
+check('image: couple chips', $imgSessions[0]['couples'], array(array('label' => '18 m · 40 cm', 'free' => 7), array('label' => '18 m · trispot 40 cm', 'free' => 2)));
+$fullSession = rg_img_sessions(array(array('order' => 2, 'name' => '', 'start' => '')),
+	array(2 => array('free' => 0, 'divisions' => array(), 'couples' => array('18 m|full-40' => array('free' => 3)), 'layout' => true) + $p[2]),
+	array('hidden' => array(), 'divisions' => true, 'couples' => true), array(), 'fr');
+check('image: no place shown in a full session', $fullSession[0]['couples'][0]['free'], 0);
+check('etag', rg_img_etag_matches('W/"rg-abc", "x"', rg_img_etag('abc')), true);
+check('etag *', rg_img_etag_matches('*', rg_img_etag('abc')), true);
+check('etag other', rg_img_etag_matches('"rg-abd"', rg_img_etag('abc')), false);
+check('date range, same month', rg_img_range('2027-01-16', '2027-01-17', 'fr'), '16–17 janvier 2027');
+check('date range, months', rg_img_range('2026-11-30', '2026-12-01', 'fr'), 'du 30 novembre au 1er décembre 2026');
+check('session start', rg_img_start('2027-01-16 10:00:00', 'fr'), 'Samedi 16 janvier · 10:00');
+check('wrap', rg_img_wrap('un deux trois quatre', 9, 'mb_strlen', 2), array('un deux', 'trois…'));
+
 echo $failed ? "\n$failed of $count checks failed\n" : "$count checks passed\n";
 exit($failed ? 1 : 0);

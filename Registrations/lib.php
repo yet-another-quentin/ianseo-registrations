@@ -184,6 +184,7 @@ function rg_clean_settings($s, $ref) {
 		'configs' => $configs,
 		'layout' => rg_clean_layout($s['layout'] ?? array(), $orders, array_column($configs, 'id')),
 		'form' => rg_clean_form($s['form'] ?? array(), $ref),
+		'image' => rg_clean_image($s['image'] ?? array(), $orders),
 	);
 }
 
@@ -996,6 +997,12 @@ function rg_context($TourId) {
 	rg_base_url(true);
 	$keys = rg_turnstile_keys();
 	return array(
+		'image' => array(
+			// public address of the image; the hash busts the preview's cache when something drawn changes
+			'publicUrl' => ($base = rg_base_url()) !== '' ? $base . 'public/image.php?c=' . rawurlencode($tour->ToCode) : '',
+			'gd' => function_exists('imagecreatetruecolor'),
+			'hash' => substr(sha1(json_encode(array($settings['image'], rg_places_of($ref, $settings, $entries, $requests), $tour->ToName))), 0, 12),
+		),
 		'form' => array(
 			'publicUrl' => rg_public_url($tour->ToCode),
 			'closed' => rg_form_closed($tour, $settings),
@@ -1040,3 +1047,4 @@ function rg_context($TourId) {
 // The online form source (settings, protections) is part of every page: rg_clean_settings() uses rg_clean_form().
 require_once(__DIR__ . '/form.php');
 require_once(__DIR__ . '/file.php');
+require_once(__DIR__ . '/image-core.php');
