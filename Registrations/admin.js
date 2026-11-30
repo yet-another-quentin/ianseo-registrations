@@ -547,11 +547,11 @@
         <button type="button" id="rg-refuse-sel" ${nRefuse && !state.busy ? '' : 'disabled'}>${th('requests.refuseSel')}</button>
         <span class="rg-muted rg-small">${th('requests.help')}</span>
       </div>
-      <div class="rg-scroll"><table class="rg-table">
+      <div class="rg-scroll"><table class="rg-table rg-requests">
         <tr><th><input type="checkbox" id="rg-all" ${sel.length === rows.length ? 'checked' : ''}></th>
           <th>${th('requests.date')}</th><th>${th('requests.archer')}</th><th>${th('requests.category')}</th>
           <th>${th('requests.session')}</th><th>${th('requests.state')}</th><th>${th('requests.ianseo')}</th>
-          <th>${th('requests.contact')}</th><th>${th('requests.note')}</th><th></th></tr>
+          <th>${th('requests.contact')}</th><th></th></tr>
         ${rows.map(renderRow).join('')}
       </table></div>` : `<p class="rg-muted">${th('requests.none')}</p>`}
     </div>`;
@@ -608,16 +608,16 @@
     const face = req.faceName ? req.faceName : (req.couple ? faceLabel(req.couple.split('|')[1]) : '');
     return `<tr class="rg-st-${unit.state}">
       <td>${unit.placeholder ? '' : `<input type="checkbox" class="rg-sel" value="${unit.id}" ${state.selected.has(unit.id) ? 'checked' : ''}>`}</td>
-      <td>${esc(fmtDateTime(req.registered))}<div class="rg-muted rg-small">${th('source.' + req.source)}${req.data ? ' · ' + th('file.line', { n: req.data.line }) : ''}</div></td>
-      <td><b>${esc(req.lastName)}</b> ${esc(req.firstName)}<div class="rg-muted rg-small">${esc(req.code)} · ${esc(req.club)}</div>${firstRow(req, unit) ? renderIssues(req) : ''}</td>
-      <td>${esc(req.division)} ${esc(req.class)}<div class="rg-muted rg-small">${esc(face)}</div></td>
+      <td class="rg-nowrap">${esc(fmtDateTime(req.registered))}<div class="rg-muted rg-small">${th('source.' + req.source)}${req.data ? ' · ' + th('file.line', { n: req.data.line }) : ''}</div></td>
+      <td><span class="rg-nowrap"><b>${esc(req.lastName)}</b> ${esc(req.firstName)}</span><div class="rg-muted rg-small">${esc(req.code)} · ${esc(req.club)}</div>${firstRow(req, unit) ? renderIssues(req) : ''}</td>
+      <td><span class="rg-nowrap">${esc(req.division)} ${esc(req.class)}</span><div class="rg-muted rg-small">${esc(face)}</div></td>
       <td>${unit.placeholder ? '–' : esc(s ? sessionLabel(s) : t('session.label', { n: unit.session }))}</td>
       <td>${st}</td>
-      <td>${ianseo}</td>
-      <td>${esc(req.email)}${req.comment ? `<div class="rg-comment">${esc(req.comment)}</div>` : ''}</td>
-      <td><textarea class="rg-note" id="rg-note-${unit.id}" data-id="${req.id}" rows="2" maxlength="1000" placeholder="${esc(t('requests.notePlaceholder'))}">${esc(req.id in state.notes ? state.notes[req.id] : req.note)}</textarea></td>
-      <td class="rg-actions">${acts.join(' ')}</td>
-    </tr>${state.fixing && state.fixing.id === req.id && firstRow(req, unit) ? renderFixForm(req) : ''}${renderProposalForm(unit)}${state.showText === unit.id && unit.state === ST.PROPOSED ? `<tr class="rg-sub"><td></td><td colspan="9">
+      <td class="rg-ianseo-col">${ianseo}</td>
+      <td class="rg-contact">${esc(req.email)}${req.comment ? `<div class="rg-comment">${esc(req.comment)}</div>` : ''}
+        <textarea class="rg-note" aria-label="${esc(t('requests.note'))}" title="${esc(t('requests.note'))}" id="rg-note-${unit.id}" data-id="${req.id}" rows="2" maxlength="1000" placeholder="${esc(t('requests.notePlaceholder'))}">${esc(req.id in state.notes ? state.notes[req.id] : req.note)}</textarea></td>
+      <td><div class="rg-acts">${acts.join('')}</div></td>
+    </tr>${state.fixing && state.fixing.id === req.id && firstRow(req, unit) ? renderFixForm(req) : ''}${renderProposalForm(unit)}${state.showText === unit.id && unit.state === ST.PROPOSED ? `<tr class="rg-sub"><td></td><td colspan="8">
       <div class="rg-muted rg-small">${th('proposal.textHelp')}</div>
       <textarea class="rg-text" readonly rows="9">${esc(proposalText(req, unit))}</textarea></td></tr>` : ''}`;
   }
@@ -666,7 +666,7 @@
     const src = req.data.src || {};
     const sessions = f.sessions || req.units.map(u => u.session);
     const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
-    return `<tr class="rg-sub"><td></td><td colspan="9">
+    return `<tr class="rg-sub"><td></td><td colspan="8">
       <div class="rg-muted rg-small">${th('fix.help')}</div>
       <div class="rg-muted rg-small">${th('fix.file', { license: src.license, division: src.division, category: src.category, face: src.targetFace, sessions: (src.session || []).join(', ') })}</div>
       <div class="rg-row">
@@ -813,7 +813,7 @@
     const p = state.proposing;
     if (!p || p.id !== unit.id) return '';
     const sessions = ctx.sessions.filter(s => s.capacity > 0 && (p.same ? s.order === unit.session : s.order !== unit.session));
-    return `<tr class="rg-sub"><td></td><td colspan="9"><div class="rg-row">
+    return `<tr class="rg-sub"><td></td><td colspan="8"><div class="rg-row">
       <b>${th(p.same ? 'act.offer' : 'act.propose')}</b>
       <label>${th('requests.session')} <select id="rg-prop-to" ${p.same ? 'disabled' : ''}>
         ${sessions.map(s => `<option value="${s.order}" ${p.to === s.order ? 'selected' : ''}>${esc(sessionLabel(s))} – ${th('add.free', { n: (ctx.places[s.order] || { free: 0 }).free })}</option>`).join('')}

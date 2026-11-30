@@ -34,12 +34,15 @@
 #rg-admin .rg-full td { color: #b3261e; }
 #rg-admin .rg-st-2 td, #rg-admin .rg-st-5 td { color: #8a8984; }
 #rg-admin .rg-st-3 td:first-child { box-shadow: inset 3px 0 #c58a00; }
-#rg-admin .rg-ianseo { white-space: nowrap; }
 #rg-admin .rg-entered { color: #2f6f4f; }
 #rg-admin .rg-missing, #rg-admin .rg-toDelete { color: #b3261e; font-weight: 600; }
-#rg-admin .rg-note { font: inherit; width: 14em; padding: 3px 6px; border: 1px solid #c9c6be; border-radius: 4px; resize: vertical; }
-#rg-admin .rg-actions { white-space: nowrap; }
-#rg-admin .rg-actions button { margin: 1px 0; }
+#rg-admin .rg-note { font: inherit; display: block; box-sizing: border-box; width: 100%; min-width: 9em; margin-top: 4px; padding: 3px 6px; border: 1px solid #c9c6be; border-radius: 4px; resize: vertical; }
+#rg-admin .rg-acts { display: flex; flex-wrap: wrap; gap: 4px; width: 15em; }
+#rg-admin .rg-nowrap { white-space: nowrap; }
+#rg-admin .rg-requests { width: 100%; }
+#rg-admin .rg-requests th, #rg-admin .rg-requests td { padding: 4px 6px; }
+#rg-admin .rg-requests .rg-ianseo-col { width: 11em; min-width: 11em; }
+#rg-admin .rg-requests .rg-contact { max-width: 13em; overflow-wrap: anywhere; }
 #rg-admin .rg-sub td { background: #fbfaf6; }
 #rg-admin .rg-status { display: inline-block; padding: 3px 10px; margin: 4px 0; border-radius: 999px; background: #f3e0de; color: #b3261e; font-weight: 600; }
 #rg-admin .rg-status.rg-on { background: #e1efe6; color: #2f6f4f; }
