@@ -17,7 +17,7 @@ jobs:
 
       - name: Tests
         run: |
-          for f in Registrations/*.php tests/*.php; do php -l "$f" >/dev/null || exit 1; done
+          for f in Registrations/*.php Registrations/public/*.php tests/*.php; do php -l "$f" >/dev/null || exit 1; done
           php tests/core.test.php
           node --test tests/*.test.js
 
