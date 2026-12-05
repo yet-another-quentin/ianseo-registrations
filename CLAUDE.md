@@ -70,6 +70,7 @@ In `Registrations/`:
   - An entry's couple uses its `EnTargetFace`, else the category's default face.
   - Archers whose couple no configuration of the session offers are reported (`outside`), never refused silently. A configuration whose slots do not add up to the session's archers per target is reported (`mismatch`).
   - Without a layout for a session, only its capacity and quotas count.
+- **Layout deduced from IANSEO's target plan** (`settings.deduceLayout`, configurations and layout then ignored; `rg_deduce_plan()`): IANSEO gives a face to each archer (`EnTargetFace`), never to a target, so a target's faces are those of the archers placed on it (`QuTarget`). Its free places go to those faces (any of them on a mixed target); empty targets are `open` (any face). Archers not placed (requests, entries with `QuTarget=0`) take a place on a target of their face, then on a mixed one, then an open one. `couples[key].free` includes `open`; a couple on no target only has `open` (`rg_couple_free()`).
 
 ## File source
 

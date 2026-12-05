@@ -169,6 +169,7 @@ function rg_param_set($TourId, $param, $value) {
  *   quotas:       [session => [division => max]]
  *   configs:      target configurations [{id, name, distance, slots: [{face, archers}]}]
  *   layout:       [session => [configId => targets]]
+ *   deduceLayout: the places of each distance and face come from IANSEO's target plan (configs and layout ignored)
  */
 function rg_clean_settings($s, $ref) {
 	$s = is_array($s) ? $s : array();
@@ -183,6 +184,7 @@ function rg_clean_settings($s, $ref) {
 		'quotas' => rg_clean_quotas($s['quotas'] ?? array(), $orders, array_column($ref['divisions'], 'id')),
 		'configs' => $configs,
 		'layout' => rg_clean_layout($s['layout'] ?? array(), $orders, array_column($configs, 'id')),
+		'deduceLayout' => !empty($s['deduceLayout']),
 		'form' => rg_clean_form($s['form'] ?? array(), $ref),
 		'image' => rg_clean_image($s['image'] ?? array(), $orders),
 		'mails' => rg_clean_mails($s['mails'] ?? null, in_array($s['source'] ?? '', RG_SOURCES, true) ? $s['source'] : 'none'),
@@ -432,15 +434,16 @@ function rg_couple_of($ref, $div, $class, $faceId) {
 
 // ---------- entries of IANSEO ----------
 
-// Every entry of the competition in a qualification session: [{id, code, division, class, face, session, athlete}].
+// Every entry of the competition in a qualification session: [{id, code, division, class, face, session, target, athlete}]
+// (target: number in IANSEO's target plan, 0 when not placed).
 function rg_entries($TourId) {
 	$out = array();
-	$q = safe_r_sql("select EnId, EnCode, EnDivision, EnClass, EnTargetFace, EnAthlete, QuSession from Entries
+	$q = safe_r_sql("select EnId, EnCode, EnDivision, EnClass, EnTargetFace, EnAthlete, QuSession, QuTarget from Entries
 		inner join Qualifications on QuId=EnId where EnTournament=" . intval($TourId) . " and QuSession>0");
 	while ($r = safe_fetch($q)) {
 		$out[] = array('id' => intval($r->EnId), 'code' => strtoupper((string)$r->EnCode), 'division' => (string)$r->EnDivision,
 			'class' => (string)$r->EnClass, 'face' => intval($r->EnTargetFace), 'session' => intval($r->QuSession),
-			'athlete' => intval($r->EnAthlete) === 1);
+			'target' => intval($r->QuTarget), 'athlete' => intval($r->EnAthlete) === 1);
 	}
 	return $out;
 }
@@ -457,7 +460,7 @@ function rg_occupants($ref, $entries, $requests) {
 	foreach ($entries as $e) {
 		if (!$e['athlete']) continue;
 		$entered[rg_license_key($e['code']) . '|' . $e['session']] = true;
-		$out[] = array('session' => $e['session'], 'division' => $e['division'], 'n' => 1,
+		$out[] = array('session' => $e['session'], 'division' => $e['division'], 'n' => 1, 'target' => $e['target'] ?? 0,
 			'couple' => rg_couple_of($ref, $e['division'], $e['class'], $e['face']));
 	}
 	foreach ($requests as $r) {
@@ -475,7 +478,8 @@ function rg_occupants($ref, $entries, $requests) {
 
 function rg_places_of($ref, $settings, $entries, $requests) {
 	return rg_places($ref['sessions'], rg_occupants($ref, $entries, $requests),
-		array('quotas' => $settings['quotas'], 'configs' => $settings['configs'], 'layout' => $settings['layout']));
+		array('quotas' => $settings['quotas'], 'configs' => $settings['configs'], 'layout' => $settings['layout'],
+			'deduced' => $settings['deduceLayout']));
 }
 
 // For JSON: the maps of each session must reach JavaScript as {} even when empty.
@@ -690,7 +694,7 @@ function rg_archer_offer($TourId, $archer, $sessionsOffered = null, $divisionsOf
 				$p = $places[$s['order']] ?? null;
 				$free = $p ? $p['free'] : 0;
 				if ($p and isset($p['divisions'][$d['id']])) $free = min($free, $p['divisions'][$d['id']]['free']);
-				if ($p and $p['layout']) $free = min($free, $p['couples'][$couple]['free'] ?? 0);
+				if (($cf = rg_couple_free($p, $couple)) !== null) $free = min($free, $cf);
 				$avail[$s['order']] = array('reason' => in_array($s['order'], $taken, true) ? 'already' : rg_unavailable($p, $d['id'], $couple), 'free' => $free);
 			}
 			$faces[] = array('id' => $faceId, 'name' => $f['name'], 'key' => $f['key'], 'couple' => $couple, 'sessions' => $avail ?: new stdClass());

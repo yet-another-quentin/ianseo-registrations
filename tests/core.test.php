@@ -118,6 +118,37 @@ check('unknown session', rg_unavailable(null, 'CL', null), 'full');
 check('couple full with planned extra', rg_unavailable($p[1], 'BB', '18 m|tri-40', array('couple' => array('18 m|tri-40' => 2))), 'couple');
 check('session full with planned extra', rg_unavailable($p[1], 'BB', '18 m|full-40', array('total' => 8)), 'full');
 
+// target layout deduced from IANSEO's target plan
+$plan = array(
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-60', 'n' => 1, 'target' => 1),
+	array('session' => 1, 'division' => 'CO', 'couple' => '18 m|tri-40', 'n' => 3, 'target' => 2),
+	array('session' => 1, 'division' => 'CO', 'couple' => '18 m|tri-40', 'n' => 2, 'target' => 3),
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-40', 'n' => 1, 'target' => 3),
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-60', 'n' => 2),   // requests: not placed yet
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-80', 'n' => 1, 'target' => 0),
+	array('session' => 1, 'division' => 'CL', 'couple' => null, 'n' => 1),
+);
+$d = rg_places($sessions, $plan, array('deduced' => true, 'configs' => $configs, 'layout' => array(1 => array('c1' => 4))));
+check('deduced: session places', array($d[1]['used'], $d[1]['free'], $d[1]['layout'], $d[1]['deduced']), array(11, 5, true, true));
+check('deduced: occupied targets', $d[1]['targets'], 3);
+check('deduced: 60 cm target filled by the requests', $d[1]['couples']['18 m|full-60'], array('capacity' => 6, 'used' => 3, 'free' => 3));
+check('deduced: triple spot on its target, the mixed one and the empty one', $d[1]['couples']['18 m|tri-40'], array('capacity' => 9, 'used' => 5, 'free' => 4));
+check('deduced: 40 cm on the mixed target', $d[1]['couples']['18 m|full-40'], array('capacity' => 4, 'used' => 1, 'free' => 3));
+check('deduced: face on no target uses the empty one', $d[1]['couples']['18 m|full-80'], array('capacity' => 3, 'used' => 1, 'free' => 2));
+check('deduced: places left on the empty target', $d[1]['open'], 2);
+check('deduced: unknown distance reported', $d[1]['outside'], array('' => 1));
+check('deduced: configurations ignored', $d[1]['mismatch'], array());
+check('deduced: new face on an empty target', rg_unavailable($d[1], 'CL', '18 m|full-70'), '');
+check('deduced: empty targets taken', rg_unavailable($d[1], 'CL', '18 m|full-70', array('couple' => array('18 m|full-70' => 2))), 'couple');
+check('deduced: session with no archer placed, any face', array($d[2]['targets'], $d[2]['open'], $d[2]['couples'], rg_unavailable($d[2], 'CL', '18 m|full-60')), array(0, 8, array(), ''));
+check('couple free without layout', rg_couple_free($p[2], '18 m|tri-40'), null);
+$full = rg_places(array(array('order' => 1, 'capacity' => 8, 'perTarget' => 4, 'targets' => 2)), array(
+	array('session' => 1, 'division' => 'CL', 'couple' => '18 m|full-60', 'n' => 1, 'target' => 1),
+	array('session' => 1, 'division' => 'CO', 'couple' => '18 m|tri-40', 'n' => 2, 'target' => 2),
+), array('deduced' => true));
+check('deduced: every target taken, other face refused', rg_unavailable($full[1], 'CL', '18 m|full-80'), 'couple');
+check('deduced: room on its own target', rg_unavailable($full[1], 'CO', '18 m|tri-40'), '');
+
 // ---------- waiting list ----------
 check('waiting list order', array_column(rg_waitlist_sort(array(
 	array('id' => 1, 'priority' => 0, 'registered' => '2026-01-02'),

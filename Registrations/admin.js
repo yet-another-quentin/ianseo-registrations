@@ -40,7 +40,7 @@
     const s = ctx.settings;
     return JSON.parse(JSON.stringify({
       source: s.source, directImport: s.directImport, waitlist: s.waitlist, proposalDays: s.proposalDays,
-      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, form: s.form, image: s.image, mails: s.mails,
+      quotas: s.quotas || {}, configs: s.configs || [], layout: s.layout || {}, deduceLayout: !!s.deduceLayout, form: s.form, image: s.image, mails: s.mails,
     }));
   }
   function freshAdd() {
@@ -184,12 +184,16 @@
       if (add('*') > p.free) over.add(label);
       const d = p.divisions[req.division];
       if (d && add('d' + req.division) > d.free) over.add(label + ' (' + req.division + ')');
-      if (p.layout) {
-        const c = p.couples[req.couple];
-        if (!c || add('c' + req.couple) > c.free) over.add(label + ' (' + coupleLabel(req.couple) + ')');
-      }
+      if (p.layout && add('c' + req.couple) > coupleFree(p, req.couple)) over.add(label + ' (' + coupleLabel(req.couple) + ')');
     }
     return [...over];
+  }
+
+  // Places left for a distance and face in a session with a target layout (core.php rg_couple_free())
+  function coupleFree(p, key) {
+    const c = key != null ? p.couples[key] : null;
+    if (c) return c.free;
+    return p.deduced ? p.open : 0;
   }
 
   function setState(action, ids) {
@@ -902,6 +906,7 @@
           if (!p) return '';
           const divs = Object.keys(p.divisions).map(k => `<span class="rg-chip ${p.divisions[k].free ? '' : 'rg-chip-full'}">${esc(k)} ${p.divisions[k].used}/${p.divisions[k].quota}</span>`).join(' ');
           const couples = p.layout ? Object.keys(p.couples).map(k => `<span class="rg-chip ${p.couples[k].free ? '' : 'rg-chip-full'}">${esc(coupleLabel(k))} ${p.couples[k].used}/${p.couples[k].capacity}</span>`).join(' ')
+              + (p.deduced ? ` <span class="rg-muted rg-small">${th('places.open', { n: p.open, targets: p.targets, total: s.targets })}</span>` : '')
             : `<span class="rg-muted">${th('places.noLayout')}</span>`;
           return `<tr class="${p.free ? '' : 'rg-full'}"><td>${esc(sessionLabel(s))}</td><td>${p.capacity}</td><td>${p.used}</td><td>${p.free}</td>
             <td>${waitingCount(s.order) || ''}</td><td>${ctx.outside[s.order] || ''}</td><td>${divs}</td><td>${couples}</td></tr>`;
@@ -932,7 +937,13 @@
           data-ses="${s.order}" data-cfg="${esc(c.id)}" value="${row[c.id] ? esc(row[c.id]) : ''}" placeholder="–"></td>`).join('')}
           <td class="${planned > s.targets ? 'rg-warn-text' : 'rg-muted'}">${th('layout.planned', { planned, targets: s.targets })}</td></tr>`;
       }).join('')}</table></div>` : '';
-    return `<div class="rg-box"><h3>${th('configs.title')}</h3>
+    const deduce = `<label class="rg-chk"><input type="checkbox" id="rg-deduce" ${d.deduceLayout ? 'checked' : ''}> ${th('configs.deduce')}</label>
+      <div class="rg-muted rg-small">${th('configs.deduceHelp')}</div>`;
+    if (d.deduceLayout) {
+      return `<div class="rg-box"><h3>${th('configs.title')}</h3>${deduce}
+        <div class="rg-row"><button type="button" class="rg-primary" id="rg-save" ${state.busy ? 'disabled' : ''}>${th('settings.save')}</button></div></div>`;
+    }
+    return `<div class="rg-box"><h3>${th('configs.title')}</h3>${deduce}
       <div class="rg-muted rg-small">${th('configs.help')}</div>
       ${d.configs.length ? `<div class="rg-scroll"><table class="rg-table">
         <tr><th>${th('configs.name')}</th><th>${th('configs.distance')}</th><th>${th('configs.slots')}</th><th></th></tr>${configs}</table></div>`
@@ -1200,6 +1211,7 @@
     on('rg-add-import', 'click', () => submitAdd(true));
 
     // configurations and layout
+    on('rg-deduce', 'change', e => { d.deduceLayout = e.target.checked; render(); });
     on('rg-cfg-suggest', 'click', suggestConfigs);
     on('rg-cfg-add', 'click', addConfig);
     all('.rg-cfg-name', 'input', el => { d.configs[el.dataset.i].name = el.value; });

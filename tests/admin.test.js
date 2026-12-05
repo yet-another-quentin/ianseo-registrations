@@ -122,6 +122,16 @@ test('places tab shows the target layout and suggests configurations', async () 
   assert.equal(count(), after + 1);
 });
 
+test('places tab: target layout deduced from IANSEO', async () => {
+  const p = await setup(() => ctxAnswer());
+  await p.click(p.dom.find(e => e.dataset.tab === 'places'));
+  await p.change(p.dom.byId('rg-deduce'), 'on', true);
+  assert.equal(p.dom.byId('rg-cfg-add'), null, 'configurations hidden');
+  await p.click(p.dom.byId('rg-save'));
+  const save = p.calls.find(c => c.action === 'settings');
+  assert.equal(save.settings.deduceLayout, true);
+});
+
 test('manual addition: search, pick, choose sessions, submit', async () => {
   const p = await setup(body => {
     if (body.action === 'search') return { archers: [offer.archer] };
