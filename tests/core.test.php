@@ -133,7 +133,7 @@ check('deduced: session places', array($d[1]['used'], $d[1]['free'], $d[1]['layo
 check('deduced: occupied targets', $d[1]['targets'], 3);
 check('deduced: 60 cm target filled by the requests', $d[1]['couples']['18 m|full-60'], array('capacity' => 6, 'used' => 3, 'free' => 3));
 check('deduced: triple spot on its target, the mixed one and the empty one', $d[1]['couples']['18 m|tri-40'], array('capacity' => 9, 'used' => 5, 'free' => 4));
-check('deduced: 40 cm on the mixed target', $d[1]['couples']['18 m|full-40'], array('capacity' => 4, 'used' => 1, 'free' => 3));
+check('deduced: single 40 cm shares the triple spot targets', $d[1]['couples']['18 m|full-40'], array('capacity' => 5, 'used' => 1, 'free' => 4));
 check('deduced: face on no target uses the empty one', $d[1]['couples']['18 m|full-80'], array('capacity' => 3, 'used' => 1, 'free' => 2));
 check('deduced: places left on the empty target', $d[1]['open'], 2);
 check('deduced: unknown distance reported', $d[1]['outside'], array('' => 1));
@@ -148,6 +148,11 @@ $full = rg_places(array(array('order' => 1, 'capacity' => 8, 'perTarget' => 4, '
 ), array('deduced' => true));
 check('deduced: every target taken, other face refused', rg_unavailable($full[1], 'CL', '18 m|full-80'), 'couple');
 check('deduced: room on its own target', rg_unavailable($full[1], 'CO', '18 m|tri-40'), '');
+check('deduced: single 40 cm on a triple spot target', rg_unavailable($full[1], 'CL', '18 m|full-40'), '');
+check('couple size', array(rg_couple_size('18 m|tri-40'), rg_couple_size('18 m|full-40'), rg_couple_size(null), rg_couple_size('x')), array('18 m|40', '18 m|40', null, null));
+$imgDeduced = rg_img_sessions(array(array('order' => 1, 'name' => '', 'start' => '')), array(1 => $full[1]),
+	array('hidden' => array(), 'divisions' => false, 'couples' => true), array(), 'fr');
+check('image: deduced plan, one chip per size, full ones left out', $imgDeduced[0]['couples'], array(array('label' => '18 m · 40 cm', 'free' => 2), array('label' => '18 m · 60 cm', 'free' => 3)));
 
 // ---------- waiting list ----------
 check('waiting list order', array_column(rg_waitlist_sort(array(
@@ -278,11 +283,11 @@ $imgSessions = rg_img_sessions(
 	array('hidden' => array(2), 'divisions' => true, 'couples' => true), array('CO' => 'Arc à poulies'), 'fr');
 check('image: hidden session and session without targets left out', array_column($imgSessions, 'order'), array(1));
 check('image: quota chips', $imgSessions[0]['divisions'], array(array('name' => 'Arc à poulies', 'free' => 0)));
-check('image: couple chips', $imgSessions[0]['couples'], array(array('label' => '18 m · 40 cm', 'free' => 7), array('label' => '18 m · trispot 40 cm', 'free' => 2)));
+check('image: one chip per size (single face and triple spot)', $imgSessions[0]['couples'], array(array('label' => '18 m · 40 cm', 'free' => 8)));
 $fullSession = rg_img_sessions(array(array('order' => 2, 'name' => '', 'start' => '')),
 	array(2 => array('free' => 0, 'divisions' => array(), 'couples' => array('18 m|full-40' => array('free' => 3)), 'layout' => true) + $p[2]),
 	array('hidden' => array(), 'divisions' => true, 'couples' => true), array(), 'fr');
-check('image: no place shown in a full session', $fullSession[0]['couples'][0]['free'], 0);
+check('image: no chip in a full session', $fullSession[0]['couples'], array());
 check('etag', rg_img_etag_matches('W/"rg-abc", "x"', rg_img_etag('abc')), true);
 check('etag *', rg_img_etag_matches('*', rg_img_etag('abc')), true);
 check('etag other', rg_img_etag_matches('"rg-abd"', rg_img_etag('abc')), false);

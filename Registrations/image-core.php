@@ -67,6 +67,12 @@ function rg_img_face_label($key, $lang) {
 	}
 }
 
+// "18 m · 40 cm" from a size "18 m|40" (rg_couple_size()).
+function rg_img_size_label($size) {
+	$p = explode('|', (string)$size, 2);
+	return count($p) === 2 ? $p[0] . ' · ' . $p[1] . ' cm' : (string)$size;
+}
+
 // "18 m · trispot 40 cm" from a couple "18 m|tri-40".
 function rg_img_couple_label($couple, $lang) {
 	$p = explode('|', (string)$couple, 2);
@@ -74,8 +80,8 @@ function rg_img_couple_label($couple, $lang) {
 }
 
 /**
- * Sessions drawn: not hidden, with targets. Places from rg_places(); chips per bow type quota and per couple when
- * asked. $sessions: [{order, name, start}]. Returns [{order, name, start, capacity, used, free, divisions: [{name,
+ * Sessions drawn: not hidden, with targets. Places from rg_places(); chips per bow type quota and per size (distance and
+ * diameter: a 40 cm place takes a single face or a triple spot) when asked, only the sizes with places left. $sessions: [{order, name, start}]. Returns [{order, name, start, capacity, used, free, divisions: [{name,
  * free}], couples: [{label, free}]}].
  */
 function rg_img_sessions($sessions, $places, $settings, $divNames, $lang) {
@@ -86,7 +92,16 @@ function rg_img_sessions($sessions, $places, $settings, $divNames, $lang) {
 		// a chip never shows more places than the session has left: a full session is full for everyone
 		$divs = $couples = array();
 		if ($settings['divisions']) foreach ($p['divisions'] as $id => $d) $divs[] = array('name' => (string)($divNames[$id] ?? $id), 'free' => min($d['free'], $p['free']));
-		if ($settings['couples'] and $p['layout']) foreach ($p['couples'] as $key => $c) $couples[] = array('label' => rg_img_couple_label($key, $lang), 'free' => min($c['free'], $p['free']));
+		if ($settings['couples'] and $p['layout']) {
+			// deduced plan: the couples of one size share their places; configured layout: each has its own slots
+			$sizes = array();
+			foreach ($p['couples'] as $key => $c) {
+				$size = rg_couple_size($key) ?? (string)$key;
+				$sizes[$size] = empty($p['deduced']) ? ($sizes[$size] ?? 0) + $c['free'] : max($sizes[$size] ?? 0, $c['free']);
+			}
+			ksort($sizes);
+			foreach ($sizes as $size => $free) if (($free = min($free, $p['free'])) > 0) $couples[] = array('label' => rg_img_size_label($size), 'free' => $free);
+		}
 		$out[] = array('order' => $s['order'], 'name' => (string)$s['name'], 'start' => (string)$s['start'], 'capacity' => $p['capacity'],
 			'used' => $p['used'], 'free' => $p['free'], 'divisions' => $divs, 'couples' => $couples);
 	}

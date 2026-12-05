@@ -191,9 +191,12 @@
 
   // Places left for a distance and face in a session with a target layout (core.php rg_couple_free())
   function coupleFree(p, key) {
-    const c = key != null ? p.couples[key] : null;
-    if (c) return c.free;
-    return p.deduced ? p.open : 0;
+    if (p.deduced) {
+      const m = /^(.*)\|[a-z0-9]+-(\d+)$/.exec(key || '');
+      const size = m ? m[1] + '|' + m[2] : null;
+      return size !== null && size in p.sizes ? p.sizes[size] : p.open;
+    }
+    return p.couples[key] ? p.couples[key].free : 0;
   }
 
   function setState(action, ids) {

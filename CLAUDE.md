@@ -70,7 +70,7 @@ In `Registrations/`:
   - An entry's couple uses its `EnTargetFace`, else the category's default face.
   - Archers whose couple no configuration of the session offers are reported (`outside`), never refused silently. A configuration whose slots do not add up to the session's archers per target is reported (`mismatch`).
   - Without a layout for a session, only its capacity and quotas count.
-- **Layout deduced from IANSEO's target plan** (`settings.deduceLayout`, configurations and layout then ignored; `rg_deduce_plan()`): IANSEO gives a face to each archer (`EnTargetFace`), never to a target, so a target's faces are those of the archers placed on it (`QuTarget`). Its free places go to those faces (any of them on a mixed target); empty targets are `open` (any face). Archers not placed (requests, entries with `QuTarget=0`) take a place on a target of their face, then on a mixed one, then an open one. `couples[key].free` includes `open`; a couple on no target only has `open` (`rg_couple_free()`).
+- **Layout deduced from IANSEO's target plan** (`settings.deduceLayout`, configurations and layout then ignored; `rg_deduce_plan()`): IANSEO gives a face to each archer (`EnTargetFace`), never to a target, so a target's faces are those of the archers placed on it (`QuTarget`). Faces are compared by **size** (`rg_couple_size()`: distance + diameter, a 40 cm place takes a single face or a triple spot). A target's free places go to its sizes (any of them on a mixed target); empty targets are `open` (any size). Archers not placed (requests, entries with `QuTarget=0`) take a place on a target of their size, then on a mixed one, then an open one. `sizes[size]` and `couples[key].free` include `open`; a size on no target only has `open` (`rg_couple_free()`).
 
 ## File source
 
@@ -85,7 +85,7 @@ In `Registrations/`:
 
 - `public/image.php` checks the raw query string before IANSEO starts: exactly `c=<code>` or `c=<code>&f=compact` (else 400), GET/HEAD only (else 405); unknown code or unpublished image: the same empty 404. No PHP session (`RgNoSession`), no CORS.
 - The fingerprint (`rg_image_data()`) covers everything drawn plus the module version and `render.php`'s mtime: **anything new drawn must be part of it**. It is the ETag (`304`), and the name of the cached PNG in `sys_get_temp_dir()/ianseo-registrations-…` (0700, one drawing at a time per competition).
-- A chip never shows more places than its session has left (`rg_img_sessions()`).
+- A chip never shows more places than its session has left (`rg_img_sessions()`). Face chips are per size ("18 m · 40 cm", single face and triple spot together); sizes with no place left are not drawn.
 
 ## Emails (optional Mailer module, `../ianseo-mailer`)
 

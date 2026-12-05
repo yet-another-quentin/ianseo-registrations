@@ -485,7 +485,7 @@ function rg_places_of($ref, $settings, $entries, $requests) {
 // For JSON: the maps of each session must reach JavaScript as {} even when empty.
 function rg_places_json($places) {
 	foreach ($places as &$p) {
-		foreach (array('divisions', 'couples', 'outside') as $k) if (!$p[$k]) $p[$k] = new stdClass();
+		foreach (array('divisions', 'couples', 'outside', 'sizes') as $k) if (!$p[$k]) $p[$k] = new stdClass();
 	}
 	unset($p);
 	return $places ?: new stdClass();

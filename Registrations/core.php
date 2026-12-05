@@ -189,6 +189,13 @@ function rg_couple($distance, $faceKey) {
 	return ($distance === null or $faceKey === null or $faceKey === '') ? null : $distance . '|' . $faceKey;
 }
 
+// Size of a couple: distance and face diameter, e.g. "18 m|40" for "18 m|tri-40" and "18 m|full-40". Archers of the same
+// size share a target whatever their face (one 40 cm place takes a single face or a triple spot); null when unknown.
+function rg_couple_size($couple) {
+	if ($couple === null or !preg_match('/^(.*)\|[a-z0-9]+-(\d+)$/', (string)$couple, $m)) return null;
+	return $m[1] . '|' . $m[2];
+}
+
 // ---------- target layouts ----------
 
 /**
@@ -259,8 +266,8 @@ function rg_clean_quotas($quotas, $orders, $divisions) {
  * no configuration of the session provides is "outside" (shown to the organiser, never refused silently).
  * Returns [order => {order, capacity, used, free, divisions: [div => {quota, used, free}], layout: bool,
  *   targets (planned, or occupied when deduced), mismatch: [configId…] (slots ≠ archers per target),
- *   couples: [key => {capacity, used, free}], outside: [key => n], deduced: bool, open (deduced: places on empty
- *   targets, for any face)}]
+ *   couples: [key => {capacity, used, free}], outside: [key => n], deduced: bool, sizes and open (deduced, see
+ *   rg_deduce_plan())}]
  */
 function rg_places($sessions, $occupants, $opts = array()) {
 	$configs = array();
@@ -271,7 +278,7 @@ function rg_places($sessions, $occupants, $opts = array()) {
 		$o = intval($s['order']);
 		$p = array('order' => $o, 'capacity' => intval($s['capacity']), 'used' => 0, 'free' => 0, 'divisions' => array(),
 			'layout' => $deduced, 'targets' => 0, 'mismatch' => array(), 'couples' => array(), 'outside' => array(),
-			'deduced' => $deduced, 'open' => 0);
+			'deduced' => $deduced, 'sizes' => array(), 'open' => 0);
 		foreach ($opts['quotas'][$o] ?? array() as $div => $max) $p['divisions'][(string)$div] = array('quota' => intval($max), 'used' => 0, 'free' => 0);
 		if (!$deduced) foreach ($opts['layout'][$o] ?? array() as $id => $n) {
 			if (!isset($configs[$id]) or $n <= 0) continue;
@@ -320,14 +327,18 @@ function rg_places($sessions, $occupants, $opts = array()) {
 /**
  * Places of each distance and face of a session deduced from IANSEO's target plan (IANSEO gives a face to each archer,
  * not to a target):
- * - the free places of a target where archers are placed are for the faces of those archers (any of them when the
- *   target mixes faces);
- * - an empty target takes any face ("open" places);
- * - an archer not placed yet (request, entry without a target) takes a free place on a target of its face, else an
+ * - faces are compared by size (rg_couple_size(): distance and diameter): a 40 cm place takes a single face or a
+ *   triple spot;
+ * - the free places of a target where archers are placed are for the size of those archers (any of them when the
+ *   target mixes sizes);
+ * - an empty target takes any size ("open" places);
+ * - an archer not placed yet (request, entry without a target) takes a free place on a target of its size, else an
  *   open place.
- * couples[key].free counts the free places of the targets of that face plus the open places; a couple on no target
- * can only use the open places. Archers of an unknown distance are "outside" (shown to the organiser).
- * Returns {targets (occupied), couples: [key => {capacity, used, free}], open, outside: [key => n]}.
+ * couples[key].free counts the free places of the targets of that size plus the open places (the couples of one size
+ * have the same free places); a couple on no target can only use the open places. Archers of an unknown distance are
+ * "outside" (shown to the organiser).
+ * Returns {targets (occupied), couples: [key => {capacity, used, free}], sizes: [size => free] (sizes on a target),
+ * open, outside: [key => n]}.
  */
 function rg_deduce_plan($session, $occupants) {
 	$per = intval($session['perTarget']);
@@ -338,11 +349,12 @@ function rg_deduce_plan($session, $occupants) {
 		$t = intval($u['target'] ?? 0);
 		if ($key === null) $outside[''] = ($outside[''] ?? 0) + $n;
 		else $used[$key] = ($used[$key] ?? 0) + $n;
+		$size = rg_couple_size($key);
 		if ($t > 0) {
 			$onTarget[$t] = ($onTarget[$t] ?? 0) + $n;
-			if ($key !== null) $faces[$t][$key] = true;
+			if ($size !== null) $faces[$t][$size] = true;
 		} else {
-			$unplaced[(string)$key] = ($unplaced[(string)$key] ?? 0) + $n;
+			$unplaced[(string)$size] = ($unplaced[(string)$size] ?? 0) + $n;
 		}
 	}
 	ksort($onTarget);
@@ -350,7 +362,7 @@ function rg_deduce_plan($session, $occupants) {
 	foreach ($onTarget as $t => $n) $free[$t] = max(0, $per - $n);
 	$open = max(0, intval($session['targets']) - count($onTarget)) * $per;
 	ksort($unplaced);
-	// archers not placed yet: targets of their face only, then targets mixing it with others, then empty targets
+	// archers not placed yet: targets of their size only, then targets mixing it with others, then empty targets
 	foreach ($unplaced as $key => $n) {
 		if ($key !== '') {
 			foreach (array(true, false) as $single) {
@@ -366,24 +378,26 @@ function rg_deduce_plan($session, $occupants) {
 		$take = min($open, $n);
 		$open -= $take;
 	}
+	$sizes = array();
+	foreach ($free as $t => $left) foreach ($faces[$t] ?? array() as $size => $x) $sizes[$size] = ($sizes[$size] ?? $open) + $left;
 	$couples = array();
 	foreach ($used as $key => $n) {
-		$f = $open;
-		foreach ($free as $t => $left) if (isset($faces[$t][$key])) $f += $left;
+		$f = $sizes[rg_couple_size($key)] ?? $open;
 		$couples[$key] = array('capacity' => $n + $f, 'used' => $n, 'free' => $f);
 	}
-	return array('targets' => count($onTarget), 'couples' => $couples, 'open' => $open, 'outside' => $outside);
+	ksort($sizes);
+	return array('targets' => count($onTarget), 'couples' => $couples, 'sizes' => $sizes, 'open' => $open, 'outside' => $outside);
 }
 
 /**
  * Places left for one more archer of this couple in this session, as far as distances and faces go: null when they
- * do not limit it (no target layout), else the free places of its couple (deduced plan: the open places when no
- * target has that face yet).
+ * do not limit it (no target layout), else the free places of its couple (deduced plan: of its size, the open
+ * places when no target has that size yet).
  */
 function rg_couple_free($place, $couple) {
 	if (!$place or empty($place['layout'])) return null;
-	if ($couple !== null and isset($place['couples'][$couple])) return $place['couples'][$couple]['free'];
-	return empty($place['deduced']) ? 0 : intval($place['open']);
+	if (!empty($place['deduced'])) return $place['sizes'][rg_couple_size($couple)] ?? intval($place['open']);
+	return isset($place['couples'][(string)$couple]) ? $place['couples'][$couple]['free'] : 0;
 }
 
 /**
